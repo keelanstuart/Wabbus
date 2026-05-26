@@ -1,0 +1,470 @@
+﻿using NAudio.Wave;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
+using System.Runtime;
+using System.Text;
+using System.Windows.Forms;
+
+namespace Wabbus
+{
+	public partial class ReportBrowser : Form
+	{
+		private event Action? _onUserClose = null;
+
+		private string _lastDatabasePath = "";
+		private DateTime _lastDatabaseWriteTime = DateTime.MinValue;
+
+		private SemaphoreSlim _loadSemaphore = new(1, 1);
+		private CancellationTokenSource? _watchCts;
+		private Task? _watchTask;
+
+		// Monotonic version so stale thumbnail tasks from old loads don't update the grid.
+		private int _loadVersion = 0;
+
+		// Audio playback
+		private WaveOutEvent? _waveOut;
+		private AudioFileReader? _audioReader;
+		private long? _currentlyPlayingId;
+
+		// Thumbnail cache
+		private readonly Dictionary<string, Image> _thumbCache = new(StringComparer.OrdinalIgnoreCase);
+
+		// Columns
+		private const string ColID = "ID";
+		private const string ColThumb = "Thumbnail";
+		private const string ColPlay = "Play";
+		private const string ColTranscription = "Transcription";
+		private const string ColCreationTime = "Creation Time";
+		private const string ColCreator = "Creator";
+
+		private BindingList<Report> _rows = new();
+
+		private string _filter = "";
+
+		public ReportBrowser(Action? onUserClose)
+		{
+			_onUserClose = onUserClose;
+
+			InitializeComponent();
+			ReportGrid.AutoGenerateColumns = false;
+			ReportGrid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.DisplayedCells;
+
+			_toolStrip.RenderMode = ToolStripRenderMode.ManagerRenderMode;
+			ToolStripManager.RenderMode = ToolStripManagerRenderMode.System;
+
+			BuildOutputFolderList();
+			ComboOutputFolder.Text = Program._settings.OutputRoot;
+
+			ComboOutputFolder.ComboBox.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+			ComboOutputFolder.ComboBox.AutoCompleteSource = AutoCompleteSource.ListItems;
+
+			ComboOutputFolder.ComboBox.SelectionChangeCommitted += (_, __) =>
+			{
+				var selectedText = ComboOutputFolder.ComboBox.GetItemText(ComboOutputFolder.ComboBox.SelectedItem);
+				if (selectedText != null)
+					ApplyOutputRoot(selectedText);
+			};
+
+			ComboOutputFolder.KeyDown += (_, e) =>
+			{
+				if (e.KeyCode == Keys.Enter)
+				{
+					ApplyOutputRoot(ComboOutputFolder.Text);
+					e.SuppressKeyPress = true;
+				}
+			};
+
+			ComboOutputFolder.Leave += (_, __) =>
+			{
+				ApplyOutputRoot(ComboOutputFolder.Text);
+			};
+
+			var idCol = new DataGridViewTextBoxColumn
+			{
+				Name = ColID,
+				HeaderText = ColID,
+				DataPropertyName = nameof(Report.Id),
+				Width = 50,
+				FillWeight = 1,
+				MinimumWidth = 50,
+				AutoSizeMode = DataGridViewAutoSizeColumnMode.None,
+				SortMode = DataGridViewColumnSortMode.Automatic,
+			};
+			idCol.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+
+			var thumbCol = new DataGridViewImageColumn
+			{
+				Name = ColThumb,
+				HeaderText = ColThumb,
+				ImageLayout = DataGridViewImageCellLayout.Zoom,
+				Width = 120,
+				FillWeight = 1,
+				AutoSizeMode = DataGridViewAutoSizeColumnMode.None,
+			};
+
+			var playCol = new DataGridViewButtonColumn
+			{
+				Name = ColPlay,
+				HeaderText = ColPlay,
+				UseColumnTextForButtonValue = false,
+				Width = 70,
+				FillWeight = 5,
+				Resizable = DataGridViewTriState.False,
+			};
+			playCol.DefaultCellStyle.Font = new Font("Arial", 13f, FontStyle.Regular);
+			playCol.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+
+			var transcriptCol = new DataGridViewTextBoxColumn
+			{
+				Name = ColTranscription,
+				HeaderText = ColTranscription,
+				DataPropertyName = nameof(Report.Transcript),
+				FillWeight = 39,
+				MinimumWidth = 180,
+				AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+			};
+			transcriptCol.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+			transcriptCol.DefaultCellStyle.Alignment = DataGridViewContentAlignment.TopLeft;
+			transcriptCol.DefaultCellStyle.Padding = new Padding(4);
+
+			var createdCol = new DataGridViewTextBoxColumn
+			{
+				Name = ColCreationTime,
+				HeaderText = ColCreationTime,
+				DataPropertyName = nameof(Report.CreationTimeUtc),
+				FillWeight = 13,
+				MinimumWidth = 90,
+				AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+			};
+			createdCol.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+
+			var creatorCol = new DataGridViewTextBoxColumn
+			{
+				Name = ColCreator,
+				HeaderText = ColCreator,
+				DataPropertyName = nameof(Report.Creator),
+				FillWeight = 13,
+				MinimumWidth = 90,
+				AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+			};
+			creatorCol.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+
+			ReportGrid.Columns.AddRange(idCol, thumbCol, playCol, transcriptCol, createdCol, creatorCol);
+		}
+
+		private void BuildOutputFolderList()
+		{
+			ComboOutputFolder.Items.Clear();
+			foreach (var path in Program._settings.OutputRootHistory)
+			{
+				ComboOutputFolder.Items.Add(path);
+			}
+		}
+
+		public void UpdateTitle(string path)
+		{
+			if (!string.Equals(_lastDatabasePath, path, StringComparison.OrdinalIgnoreCase))
+			{
+				Text = "Wabbus Report Browser (" + path + ")";
+				_lastDatabasePath = path;
+			}
+		}
+
+		public void ApplyOutputRoot(string path)
+		{
+			if (string.IsNullOrWhiteSpace(path))
+				return;
+
+			Program._settings.OutputRoot = path;
+			Program._settings.Save();
+
+			// Refresh the combo items in case history changed.
+			BuildOutputFolderList();
+			ComboOutputFolder.Text = Program._settings.OutputRoot;
+
+			UpdateTitle(Program._settings.DatabasePath());
+
+			_ = LoadReportsAsync(force: true);
+		}
+
+		protected override void OnLoad(EventArgs e)
+		{
+			base.OnLoad(e);
+
+			var rect = new Rectangle(
+				Program._settings.Browser_X,
+				Program._settings.Browser_Y,
+				Program._settings.Browser_W,
+				Program._settings.Browser_H);
+
+			if (Screen.AllScreens.Any(s => s.WorkingArea.IntersectsWith(rect)))
+			{
+				StartPosition = FormStartPosition.Manual;
+				DesktopBounds = rect;
+
+				Location = new Point(
+					Program._settings.Browser_X,
+					Program._settings.Browser_Y);
+
+				Size = new Size(
+					Program._settings.Browser_W,
+					Program._settings.Browser_H);
+			}
+		}
+
+		private async Task WatchDatabaseAsync(CancellationToken token)
+		{
+			while (!token.IsCancellationRequested)
+			{
+				try
+				{
+					await Task.Delay(1000, token);
+
+					if (!IsHandleCreated || IsDisposed)
+						continue;
+
+					BeginInvoke(new Action(async () =>
+					{
+						if (!IsDisposed)
+							await LoadReportsAsync();
+					}));
+				}
+				catch (OperationCanceledException)
+				{
+					break;
+				}
+				catch
+				{
+					// Optional: log it. Don't let the watcher die.
+				}
+			}
+		}
+		private void OnReportInserted()
+		{
+			if (!IsHandleCreated || IsDisposed)
+				return;
+
+			BeginInvoke(new Action(() => { _ = LoadReportsAsync(force: true); }));
+		}
+
+		protected override void OnShown(EventArgs e)
+		{
+			base.OnShown(e);
+
+			_watchCts = new CancellationTokenSource();
+			_watchTask = WatchDatabaseAsync(_watchCts.Token);
+
+			Db.ReportInserted += OnReportInserted;
+
+			_ = LoadReportsAsync(force: true);
+		}
+
+		protected override void OnFormClosed(FormClosedEventArgs e)
+		{
+			Db.ReportInserted -= OnReportInserted;
+
+			_watchCts?.Cancel();
+			_watchCts?.Dispose();
+			_watchCts = null;
+
+			base.OnFormClosed(e);
+		}
+
+		protected override void OnFormClosing(FormClosingEventArgs e)
+		{
+			SaveNormalBounds();
+
+			if (e.CloseReason == CloseReason.UserClosing)
+			{
+				_onUserClose?.Invoke();
+				e.Cancel = true;
+				Hide();
+				return;
+			}
+
+			base.OnFormClosing(e);
+		}
+
+		private void SaveNormalBounds()
+		{
+			if (WindowState != FormWindowState.Normal)
+				return;
+
+			Program._settings.Browser_X = Location.X;
+			Program._settings.Browser_Y = Location.Y;
+			Program._settings.Browser_W = Size.Width;
+			Program._settings.Browser_H = Size.Height;
+			Program._settings.Save();
+		}
+
+		private static DateTime GetDatabaseWriteUtcSafe(string dbpath)
+		{
+			try
+			{
+				var dbWrite = File.Exists(dbpath) ? File.GetLastWriteTimeUtc(dbpath) : DateTime.MinValue;
+				var walPath = dbpath + "-wal";
+				var walWrite = File.Exists(walPath) ? File.GetLastWriteTimeUtc(walPath) : DateTime.MinValue;
+				return dbWrite > walWrite ? dbWrite : walWrite;
+			}
+			catch
+			{
+				return DateTime.MinValue;
+			}
+		}
+
+
+		public async Task LoadReportsAsync(bool force = false)
+		{
+			if (!Visible || WindowState == FormWindowState.Minimized)
+				return;
+
+			if (!await _loadSemaphore.WaitAsync(0))
+				return;
+
+			try
+			{
+				string dbPath = Program._settings.DatabasePath();
+				DateTime writeTime = GetDatabaseWriteUtcSafe(dbPath);
+
+				if (!force && writeTime <= _lastDatabaseWriteTime)
+					return;
+
+				int myLoadVersion = Interlocked.Increment(ref _loadVersion);
+
+				List<long> selectedIds = new();
+
+				foreach (DataGridViewRow selrow in ReportGrid.SelectedRows)
+				{
+					if (selrow.DataBoundItem is Report r)
+						selectedIds.Add(r.Id);
+				}
+
+				int scrollPos = -1;
+				if (ReportGrid.Rows.Count > 0)
+				{
+					try
+					{
+						scrollPos = ReportGrid.FirstDisplayedScrollingRowIndex;
+					}
+					catch
+					{
+						scrollPos = -1;
+					}
+				}
+
+				List<Report> newReports = await Task.Run(() =>
+					Db.QueryReports(dbPath, _filter));
+
+				_rows = new BindingList<Report>(newReports);
+				ReportGrid.DataSource = _rows;
+
+				if (scrollPos >= 0 && ReportGrid.RowCount > 0)
+				{
+					int safeScrollPos = Math.Max(0, Math.Min(scrollPos, ReportGrid.RowCount - 1));
+					ReportGrid.FirstDisplayedScrollingRowIndex = safeScrollPos;
+				}
+
+				ReportGrid.ClearSelection();
+
+				foreach (DataGridViewRow row in ReportGrid.Rows)
+				{
+					row.Cells[ColPlay].Value = "►";
+
+					if (row.DataBoundItem is Report report &&
+						selectedIds.Contains(report.Id))
+					{
+						row.Selected = true;
+					}
+				}
+
+				foreach (var r in _rows)
+					_ = GetThumbnailAsync(r.ScreenshotPath, myLoadVersion);
+
+				_lastDatabasePath = dbPath;
+				_lastDatabaseWriteTime = writeTime;
+
+				UpdateTitle(dbPath);
+			}
+			catch (Exception ex)
+			{
+				MessageBox.Show(this, ex.Message, "Load error",
+					MessageBoxButtons.OK, MessageBoxIcon.Error);
+			}
+			finally
+			{
+				_loadSemaphore.Release();
+			}
+		}
+
+		private async Task<Image?> GetThumbnailAsync(string path, int loadVersion)
+		{
+
+			if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+				return null;
+
+			if (!_thumbCache.TryGetValue(path, out var thumb))
+			{
+				thumb = await Task.Run(() =>
+				{
+					byte[] bytes = File.ReadAllBytes(path);
+					using var ms = new MemoryStream(bytes);
+					using var src = Image.FromStream(ms);
+					return src.GetThumbnailImage(120, 70, () => false, IntPtr.Zero);
+				});
+
+				_thumbCache[path] = thumb;
+			}
+
+			if (ReportGrid.IsHandleCreated)
+			{
+				ReportGrid.BeginInvoke(new Action(() =>
+				{
+					// Ignore stale updates from an older load.
+					if (loadVersion != _loadVersion)
+						return;
+
+					for (int i = 0; i < ReportGrid.Rows.Count; i++)
+					{
+						if (ReportGrid.Rows[i].DataBoundItem is Report rr &&
+							!string.IsNullOrWhiteSpace(rr.ScreenshotPath) &&
+							StringComparer.OrdinalIgnoreCase.Equals(rr.ScreenshotPath, path))
+						{
+							ReportGrid.Rows[i].Cells[ColThumb].Value = thumb;
+							ReportGrid.InvalidateRow(i);
+						}
+					}
+				}));
+			}
+
+			return thumb;
+		}
+
+		private void ReportBrowser_Load(object sender, EventArgs e)
+		{
+
+		}
+
+		private void BrowseOutputFolderButton_Click(object sender, EventArgs e)
+		{
+			using var dialog = new FolderBrowserDialog
+			{
+				Description = "Select output directory",
+				UseDescriptionForTitle = true
+			};
+
+			if (Directory.Exists(ComboOutputFolder.Text))
+				dialog.SelectedPath = ComboOutputFolder.Text;
+
+			if (dialog.ShowDialog() == DialogResult.OK)
+				ApplyOutputRoot(dialog.SelectedPath);
+		}
+
+		private void _toolStrip_Resize(object sender, EventArgs e)
+		{
+
+		}
+	}
+}

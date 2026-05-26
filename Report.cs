@@ -1,0 +1,96 @@
+﻿using Microsoft.Data.Sqlite;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Wabbus
+{
+	public class Report
+	{
+		public enum ReportType
+		{
+			Bug = 0,
+			Suggestion,
+			Question,
+			Information,
+			Praise,
+
+			Unknown
+		};
+
+		private string[] ReportTypeName = { "Bug", "Suggestion", "Question", "Information", "Praise", "Unknown" };
+
+		public long _id = -1;
+		public ReportType _report_type = 0;
+		public DateTime _creation_time_utc;
+		public string _creator = "";
+		public string _machine_name = "";
+		public string _window_title = "";
+		public string _base_media_path = "";
+		public string _transcript = "";
+		public List<Tuple<Guid, string>>? _plugin_metadata;
+
+		public long Id
+		{
+			get => _id;
+			set { _id = value; }
+		}
+
+		public DateTime CreationTimeUtc
+		{
+			get => _creation_time_utc;
+			set {  _creation_time_utc = value; }
+		}
+
+		public string Creator
+		{
+			get => _creator;
+			set { _creator = value; }
+		}
+
+		public string MachineName
+		{
+			get => _machine_name;
+			set { _machine_name = value; }
+		}
+
+		public string WindowTitle
+		{
+			get => _window_title;
+			set { _window_title = value; }
+		}
+
+		public string Transcript
+		{
+			get => _transcript;
+			set { _transcript = value; }
+		}
+
+		public string AudioPath
+		{
+			get => _base_media_path + ".wav";
+		}
+
+		public string ScreenshotPath
+		{
+			get => _base_media_path + ".png";
+		}
+
+		public string VideoPath
+		{
+			get => _base_media_path + ".mp4";
+		}
+
+		public string GetReportTypeName(ReportType t)
+		{
+			return ReportTypeName[(int)t];
+		}
+
+		public Report()
+		{
+			_creation_time_utc = DateTime.UtcNow;
+		}
+	}
+}

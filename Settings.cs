@@ -1,0 +1,245 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+
+namespace Wabbus
+{
+
+	public sealed class Settings
+	{
+		private string _targetWindowTitle = "";
+
+		public List<string> TargetWindowTitleHistory { get; set; } = new List<string>();
+
+		public string TargetWindowTitle
+		{
+			get => _targetWindowTitle;
+			set
+			{
+				// Maintain history
+				if (TargetWindowTitleHistory == null)
+					TargetWindowTitleHistory = new List<string>();
+
+				TargetWindowTitleHistory.RemoveAll(p =>
+					string.Equals(p, value, StringComparison.OrdinalIgnoreCase));
+
+				if (!string.IsNullOrEmpty(_targetWindowTitle))
+					TargetWindowTitleHistory.Insert(0, _targetWindowTitle);
+
+				// history cap
+				const int MaxHistory = 10;
+				if (TargetWindowTitleHistory.Count > MaxHistory)
+					TargetWindowTitleHistory.RemoveRange(MaxHistory, TargetWindowTitleHistory.Count - MaxHistory);
+
+				_targetWindowTitle = value;
+			}
+		}
+
+		public bool EnableTextToSpeech { get; set; } = true;
+
+		public string LanguageModel { get; set; } = "ggml-small-q8_0.bin";
+
+		private string _outputRoot = Path.Combine(
+			Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+			"Wabbus");
+
+		public class PluginInfo
+		{
+			public string _path = "";
+			public bool _enabled = false;
+
+			public string Path { get => _path; set { _path = value; } }
+			public bool Enabled { get => _enabled; set { _enabled = value; } }
+		}
+
+		private List<PluginInfo> _plugins = new List<PluginInfo>();
+
+		public List<PluginInfo> Plugins { get => _plugins; set { _plugins = value; } }
+
+		public int PluginIndex(string path)
+		{
+			for (int i = 0; i < _plugins.Count; i++)
+				if (string.Compare(_plugins[i].Path, path, true) == 0)
+					return i;
+
+			return -1;
+		}
+
+		public bool PluginPresent(string path)
+		{
+			return PluginIndex(path) >= 0;
+		}
+
+		public bool PluginEnabled(int index)
+		{
+			if ((index >= 0) && (index < _plugins.Count))
+				return _plugins[index]._enabled;
+
+			return false;
+		}
+
+		public void EnablePlugin(int index, bool enable)
+		{
+			if ((index < 0) || (index >= _plugins.Count))
+				return;
+
+			if (_plugins[index]._enabled != enable)
+			{
+				_plugins[index]._enabled = enable;
+
+				PluginManager.LoadResult lr = PluginManager.LoadResult.Success;
+
+				if (enable)
+					lr = Program._pluginManager.LoadPlugin(_plugins[index].Path);
+				else
+					lr = Program._pluginManager.UnloadPlugin(_plugins[index].Path);
+			}
+		}
+
+		public bool AddPlugin(string path, bool enable = true)
+		{
+			if (PluginPresent(path))
+				return true;
+
+			PluginInfo p = new PluginInfo();
+			p._path = path;
+			p._enabled = false;
+
+			_plugins.Add(p);
+			EnablePlugin(_plugins.Count - 1, enable);
+
+			return true;
+		}
+
+		public void RemovePlugin(int index)
+		{
+			if ((index < 0) || (index >= _plugins.Count))
+				return;
+
+			EnablePlugin(index, false);
+			_plugins.RemoveAt(index);
+		}
+
+		public List<string> OutputRootHistory { get; set; } = new List<string>();
+
+		public string OutputRoot
+		{
+			get => _outputRoot;
+			set
+			{
+				if (string.IsNullOrWhiteSpace(value))
+					return;
+
+				var cleaned = CleanPath(value);
+
+				if (string.Equals(_outputRoot, cleaned, StringComparison.OrdinalIgnoreCase))
+					return;
+
+				_outputRoot = cleaned;
+
+				// Maintain history
+				if (OutputRootHistory == null)
+					OutputRootHistory = new List<string>();
+
+				OutputRootHistory.RemoveAll(p =>
+					string.Equals(p, cleaned, StringComparison.OrdinalIgnoreCase));
+
+				OutputRootHistory.Insert(0, cleaned);
+
+				// history cap
+				const int MaxHistory = 10;
+				if (OutputRootHistory.Count > MaxHistory)
+					OutputRootHistory.RemoveRange(MaxHistory, OutputRootHistory.Count - MaxHistory);
+
+				Db.Init(DatabasePath());
+			}
+		}
+
+		private static string CleanPath(string path)
+		{
+			path = path.Trim();
+
+			// Expand %VAR% if present
+			path = Environment.ExpandEnvironmentVariables(path);
+
+			// Normalize slashes + resolve relative segments
+			path = Path.GetFullPath(path);
+
+			// Remove trailing slash (except root)
+			path = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+			return path;
+		}
+
+		public bool ActionPanelVisible { get; set; } = false;
+		public bool ReportBrowserVisible { get; set; } = false;
+		public bool ConsoleVisible { get; set; } = false;
+		public int Browser_X { get; set; } = 200;
+		public int Browser_Y { get; set; } = 200;
+		public int Browser_W { get; set; } = 200;
+		public int Browser_H { get; set; } = 200;
+
+		public int ActionPanel_XOfs { get; set; } = 0;
+
+		public int ActionPanel_YOfs { get; set; } = 10;
+
+		public static string SettingsPath => Path.Combine(
+			Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+			"Wabbus",
+			"wabbus.settings");
+
+		public static Settings LoadOrCreate()
+		{
+			try
+			{
+				if (File.Exists(SettingsPath))
+				{
+					var json = File.ReadAllText(SettingsPath);
+					var s = JsonSerializer.Deserialize<Settings>(json);
+					if (s != null)
+					{
+						s.Normalize();
+						return s;
+					}
+				}
+			}
+			catch
+			{
+			}
+
+			var created = new Settings();
+			created.Normalize();
+			created.Save();
+			return created;
+		}
+
+		public void Save()
+		{
+			Normalize();
+
+			string? dir = Path.GetDirectoryName(SettingsPath);
+			if (dir != null)
+				Directory.CreateDirectory(dir);
+
+			var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
+			File.WriteAllText(SettingsPath, json);
+		}
+
+		public string DatabasePath()
+		{
+			return Path.Combine(OutputRoot, "wabbus.reports");
+		}
+
+		private void Normalize()
+		{
+			if (string.IsNullOrWhiteSpace(OutputRoot))
+			{
+				OutputRoot = Path.Combine(
+					Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+					"Wabbus");
+			}
+		}
+	}
+
+}

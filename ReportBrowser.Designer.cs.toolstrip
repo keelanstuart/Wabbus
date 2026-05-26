@@ -1,0 +1,154 @@
+﻿namespace Wabbus
+{
+	partial class ReportBrowser
+	{
+		/// <summary>
+		/// Required designer variable.
+		/// </summary>
+		private System.ComponentModel.IContainer components = null;
+
+		/// <summary>
+		/// Clean up any resources being used.
+		/// </summary>
+		/// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+		protected override void Dispose(bool disposing)
+		{
+			if (disposing && (components != null))
+			{
+				components.Dispose();
+			}
+			base.Dispose(disposing);
+		}
+
+		#region Windows Form Designer generated code
+
+		/// <summary>
+		/// Required method for Designer support - do not modify
+		/// the contents of this method with the code editor.
+		/// </summary>
+		private void InitializeComponent()
+		{
+			System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(ReportBrowser));
+			_statusStrip = new StatusStrip();
+			_toolStrip = new ToolStrip();
+			ComboOutputFolder = new ToolStripComboBox();
+			BrowseOutputFolderButton = new ToolStripButton();
+			toolStripSeparator1 = new ToolStripSeparator();
+			EditFilter = new ToolStripTextBox();
+			ClearFilterButton = new ToolStripButton();
+			ReportGrid = new DataGridView();
+			_toolStrip.SuspendLayout();
+			((System.ComponentModel.ISupportInitialize)ReportGrid).BeginInit();
+			SuspendLayout();
+			// 
+			// _statusStrip
+			// 
+			_statusStrip.Location = new Point(0, 398);
+			_statusStrip.Name = "_statusStrip";
+			_statusStrip.Size = new Size(639, 22);
+			_statusStrip.TabIndex = 0;
+			_statusStrip.Text = "statusStrip1";
+			// 
+			// _toolStrip
+			// 
+			_toolStrip.Items.AddRange(new ToolStripItem[] { ComboOutputFolder, BrowseOutputFolderButton, toolStripSeparator1, EditFilter, ClearFilterButton });
+			_toolStrip.Location = new Point(0, 0);
+			_toolStrip.Name = "_toolStrip";
+			_toolStrip.Size = new Size(639, 25);
+			_toolStrip.TabIndex = 1;
+			_toolStrip.Resize += _toolStrip_Resize;
+			// 
+			// ComboOutputFolder
+			// 
+			ComboOutputFolder.DropDownWidth = 200;
+			ComboOutputFolder.MaxDropDownItems = 10;
+			ComboOutputFolder.Name = "ComboOutputFolder";
+			ComboOutputFolder.Size = new Size(295, 25);
+			ComboOutputFolder.ToolTipText = "The folder where new reports are stored and what the browser displays";
+			// 
+			// BrowseOutputFolderButton
+			// 
+			BrowseOutputFolderButton.BackgroundImageLayout = ImageLayout.None;
+			BrowseOutputFolderButton.DisplayStyle = ToolStripItemDisplayStyle.Text;
+			BrowseOutputFolderButton.ImageScaling = ToolStripItemImageScaling.None;
+			BrowseOutputFolderButton.ImageTransparentColor = Color.Magenta;
+			BrowseOutputFolderButton.Name = "BrowseOutputFolderButton";
+			BrowseOutputFolderButton.Size = new Size(49, 22);
+			BrowseOutputFolderButton.Text = "Browse";
+			BrowseOutputFolderButton.TextImageRelation = TextImageRelation.Overlay;
+			BrowseOutputFolderButton.Click += BrowseOutputFolderButton_Click;
+			// 
+			// toolStripSeparator1
+			// 
+			toolStripSeparator1.AutoSize = false;
+			toolStripSeparator1.Name = "toolStripSeparator1";
+			toolStripSeparator1.Padding = new Padding(3, 0, 3, 0);
+			toolStripSeparator1.Size = new Size(16, 25);
+			// 
+			// EditFilter
+			// 
+			EditFilter.Name = "EditFilter";
+			EditFilter.Size = new Size(180, 25);
+			EditFilter.ToolTipText = "Filter the reports below by keyword or creator";
+			// 
+			// ClearFilterButton
+			// 
+			ClearFilterButton.BackgroundImageLayout = ImageLayout.None;
+			ClearFilterButton.DisplayStyle = ToolStripItemDisplayStyle.Text;
+			ClearFilterButton.ImageTransparentColor = Color.Magenta;
+			ClearFilterButton.Name = "ClearFilterButton";
+			ClearFilterButton.Size = new Size(38, 22);
+			ClearFilterButton.Text = "Clear";
+			ClearFilterButton.TextImageRelation = TextImageRelation.Overlay;
+			// 
+			// ReportGrid
+			// 
+			ReportGrid.AllowUserToAddRows = false;
+			ReportGrid.AllowUserToDeleteRows = false;
+			ReportGrid.AllowUserToOrderColumns = true;
+			ReportGrid.Dock = DockStyle.Fill;
+			ReportGrid.GridColor = SystemColors.Control;
+			ReportGrid.Location = new Point(0, 25);
+			ReportGrid.Name = "ReportGrid";
+			ReportGrid.ReadOnly = true;
+			ReportGrid.RowHeadersVisible = false;
+			ReportGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+			ReportGrid.ShowCellErrors = false;
+			ReportGrid.ShowCellToolTips = false;
+			ReportGrid.ShowEditingIcon = false;
+			ReportGrid.ShowRowErrors = false;
+			ReportGrid.Size = new Size(639, 373);
+			ReportGrid.StandardTab = true;
+			ReportGrid.TabIndex = 2;
+			// 
+			// ReportBrowser
+			// 
+			AutoScaleDimensions = new SizeF(7F, 15F);
+			AutoScaleMode = AutoScaleMode.Font;
+			ClientSize = new Size(639, 420);
+			Controls.Add(ReportGrid);
+			Controls.Add(_toolStrip);
+			Controls.Add(_statusStrip);
+			Icon = (Icon)resources.GetObject("$this.Icon");
+			Name = "ReportBrowser";
+			Text = "Wabbus Report Browser";
+			Load += ReportBrowser_Load;
+			_toolStrip.ResumeLayout(false);
+			_toolStrip.PerformLayout();
+			((System.ComponentModel.ISupportInitialize)ReportGrid).EndInit();
+			ResumeLayout(false);
+			PerformLayout();
+		}
+
+		#endregion
+
+		private StatusStrip _statusStrip;
+		private ToolStrip _toolStrip;
+		private DataGridView ReportGrid;
+		private ToolStripComboBox ComboOutputFolder;
+		private ToolStripSeparator toolStripSeparator1;
+		private ToolStripButton BrowseOutputFolderButton;
+		private ToolStripTextBox EditFilter;
+		private ToolStripButton ClearFilterButton;
+	}
+}
