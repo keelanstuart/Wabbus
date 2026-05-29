@@ -46,6 +46,7 @@
   <a href="./Images/Example_ReportExport.pdf">Bob's your uncle</a>.
 </p>
 <br>
+
 <h2>So, how's Wabbus work <i>exactly</i>?</h2>
 <p>
   <img src="./Images/Example_SystemTray.png" align="right" width="20%" />
@@ -86,85 +87,53 @@
 
 <h2>Plug-ins, you say?</h2>
 <p>
-  <img src="./Images/Example_Settings.png" align="left" width="40%" />
-  That's right: Wabbus does plug-ins, too. Open the <b>Settings</b> dialog to access the plug-in list and generate new
-  plug-ins using the <b>Plug-in Wizard</b>. Just provide a source file location, name, and partial title bar text (used to
-  identify windows that you care about) and Wabbus will spit out boilerplate C# code for you.
-  <img src="./Images/Example_PluginWizard.png" align="right" width="40%" />
-  <br>
-  <br clear="right">
+  <img src="./Images/Example_Settings.png" width="48%" />
+  <img src="./Images/Example_PluginWizard.png" width="48%" />
+  <br><br>
+  That's right: Wabbus can collect, store, and <i>re-</i>store your domain-specific metadata. Open the <b>Settings</b> dialog
+  to access the plug-in list and generate new plug-ins using the <b>Plug-in Wizard</b>. Just provide a source file location,
+  name, and partial title bar text (used to identify windows that you care about) and Wabbus will spit out boilerplate C# code for you.
+  Your code is compiled and loaded on the fly, without the need for any external compilers or tools.
 </p>
-<div style="clear:both;"><p>
-  <pre><code>
-// Wabbus "My New Plugin" plugin, generated 5/29/2026 9:03:09 AM by keela
+<br>
+<p>
+  You simply implement the interface below and Wabbus will do the rest.
+  <br>
 
-using System;
-using System.Runtime;
-using System.Text.Json;
-using Wabbus;
-
-namespace Wabbus.UserPlugins
+```csharp
+public interface IWabbusPlugin
 {
-	public sealed class _06ad87f_7b9f_4b7e_a16d_3125fb2357eb : Wabbus.IWabbusPlugin
-	{
+    [Description("A stable GUID for this plugin.")]
+    System.Guid Guid { get; }
 
-		// A sample data structure to de/serialize by your plugin
-		protected struct myMetadata
-		{
-			public myMetadata() { }
+    [Description("A human-friendly display name for this plugin.")]
+    string Name { get; }
 
-			public string Foo { get; set; } = "";             // Sample string
-			public DateTime Bar { get; set; } = DateTime.Now; // Sample DateTime
+    [Description("Returns true if the plugin handles a given window, false if it does not.")]
+    bool CanHandleWindow(string windowTitle, IntPtr hwnd);
 
-			// ... add or remove whatever you need
-		};
+    [Description("Activates the plugin in capture mode; returns a string.")]
+    string CaptureMetadata(IntPtr hwnd);
 
-		// A stable GUID for this plugin.
-		public System.Guid Guid => new("7be8630f-cb68-4ac9-beba-9702de71ce63");
-
-		// A human-friendly display name for this plugin.
-		public string Name => "My New Plugin";
-
-		// Returns true if the plugin handles a given window, false if it does not.
-		public bool CanHandleWindow(string windowTitle, System.IntPtr hwnd)
-		{
-			// Return true if this plugin should handle the target window.
-			// Example:
-			return windowTitle.Contains("Partial Titlebar Text", StringComparison.OrdinalIgnoreCase);
-		}
-
-		// Activates the plugin in capture mode; returns a string (probably json). Called immediately before capture begins.
-		public string CaptureMetadata(System.IntPtr hwnd)
-		{
-			// Called immediately before Wabbus begins recording.
-			// Collect whatever application-specific data you need here.
-			// Return JSON, XML, plain text, or any string format this plugin understands.
-
-			myMetadata metadata = new myMetadata
-			{
-				Foo = "wabbus",
-				Bar = DateTime.Now
-			};
-
-			return JsonSerializer.Serialize(metadata);
-		}
-
-		// Activates the plugin in use mode; takes the string from a previous CaptureMetadata call. Called when the user double-clicks a row in the Report Browser window.
-		public void UseMetadata(System.IntPtr hwnd, string metadata)
-		{
-			// Called when the user double-clicks a report associated with this plugin.
-			// Use the metadata previously returned by CaptureMetadata().
-
-			if (string.IsNullOrWhiteSpace(metadata))
-				return;
-
-			myMetadata? d = JsonSerializer.Deserialize<myMetadata>(metadata);
-
-			// Example:
-			// Navigate the target application, restore context, etc.
-		}
-
-	}
+    [Description("Activates the plugin in use mode.")]
+    void UseMetadata(IntPtr hwnd, string metadata);
 }
-  </code></pre>
-</p></div>
+```
+</p>
+<br>
+
+<h2>"This is too good to be true. How much will a license cost me?"</h2>
+<p>
+  It's free! <i>(but you knew that, since you're here checking out the source!)</i>
+  <br><br>
+  Your legal department can rest easy; Wabbus is released under the Mozilla Public License 2.0 (MPL) to promote
+  maximum adoption, build a healthy community, and ensure that your plug-ins remain <i>yours</i> and never
+  become infected by an onerous license.
+</p>
+<br>
+
+<h2>Consulting</h2>
+<p>
+  I am available to help you, or your organization, build plug-ins or to extend Wabbus. Please
+  <a href="mailto:keelanstuart@gmail.com">contact me</a> to work something out.
+</p>
