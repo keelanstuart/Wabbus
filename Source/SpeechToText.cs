@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Wabbus;
 
 namespace Wabbus
 {
@@ -58,7 +59,10 @@ namespace Wabbus
 					psi.ArgumentList.Add("-m");
 					psi.ArgumentList.Add(Program._settings.SummarizationModel);
 					psi.ArgumentList.Add("-sys");
-					psi.ArgumentList.Add("Rewrite inputs as compressed, concise, factual phrases. Output only the rewritten text; no commentary or explanations.");
+					psi.ArgumentList.Add(
+						"You rewrite prompts as more concise, but no less factual phrases. " +
+						"Remove filler and expletives, but retain concrete objects, concepts, and verbs. " +
+						"Output only the rewritten text; no commentary or explanations.");
 					psi.ArgumentList.Add("--simple-io");
 					psi.ArgumentList.Add("--no-display-prompt");
 					psi.ArgumentList.Add("--log-disable");
@@ -108,13 +112,13 @@ namespace Wabbus
 						return "";
 
 					// Decide paths
-					string whisperExe = "whisper-cli.exe";
+					string whisperExe = @"whisper.cpp\whisper-cli.exe";
 					string modelPath = Program._settings.LanguageModel;
 
 					if (string.IsNullOrWhiteSpace(whisperExe) || !File.Exists(whisperExe))
 						return "";
 
-					if (string.IsNullOrWhiteSpace(modelPath) || !File.Exists(modelPath))
+					if (string.IsNullOrWhiteSpace(modelPath) || !File.Exists(@"whisper.cpp\" + modelPath))
 						return "";
 
 					// Remove old output if present to avoid reading stale text
@@ -133,7 +137,7 @@ namespace Wabbus
 					var (exitCode, stdout, stderr) = await Helper.RunProcessAsync(whisperExe, args).ConfigureAwait(false);
 
 					if (exitCode != 0)
-						return "";
+						return $"Transcription error: {exitCode}";
 
 					// Wait briefly for file to appear
 					for (int i = 0; i < 20 && !File.Exists(txtPath); i++)

@@ -16,41 +16,49 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+	  <Compile Remove="Sample Plugins\QGIS_Location.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
 	  <None Remove="ReportBrowser.cs.toolstrip" />
 	  <None Remove="ReportBrowser.Designer.cs.toolstrip" />
+	  <None Remove="whisper.cpp\ggml-base.dll" />
+	  <None Remove="whisper.cpp\ggml-cpu.dll" />
+	  <None Remove="whisper.cpp\ggml-small-q8_0.bin" />
+	  <None Remove="whisper.cpp\ggml.dll" />
+	  <None Remove="whisper.cpp\whisper-cli.exe" />
+	  <None Remove="whisper.cpp\whisper.dll" />
 	  <None Remove="Wabbus.ico" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<Content Include="ffmpeg.exe">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		<Content Include="whisper.cpp\ggml-base.dll">
+		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
-		<Content Include="ffprobe.exe">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		<Content Include="whisper.cpp\ggml-cpu.dll">
+		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
-		<Content Include="ggml-base.dll">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		<Content Include="whisper.cpp\ggml-small-q8_0.bin">
+		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
-		<Content Include="ggml-cpu.dll">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		<Content Include="whisper.cpp\ggml.dll">
+		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
-		<Content Include="ggml-small-q8_0.bin">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		<Content Include="whisper.cpp\whisper-cli.exe">
+		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
-		<Content Include="ggml.dll">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		<Content Include="whisper.cpp\whisper.dll">
+		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
 		<Content Include="Wabbus.ico" />
-		<Content Include="whisper-cli.exe">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
-		<Content Include="whisper.dll">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
 	</ItemGroup>
 
 	<ItemGroup>
 	  <EmbeddedResource Include="Wabbus.ico" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Include="Sample Plugins\QGIS_Location.cs" />
 	</ItemGroup>
 
 	<ItemGroup>

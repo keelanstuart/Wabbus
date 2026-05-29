@@ -38,7 +38,7 @@ namespace Wabbus
 
 		public bool EnableTextToSpeech { get; set; } = true;
 
-		public string LanguageModel { get; set; } = "ggml-small-q8_0.bin";
+		public string LanguageModel { get; set; } = @"ggml-small-q8_0.bin";
 
 		public bool EnableSummarization { get; set; } = false;
 

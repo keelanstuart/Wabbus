@@ -5,6 +5,7 @@ using System.Data;
 using System.Drawing;
 using System.Text;
 using System.Windows.Forms;
+using Wabbus;
 
 namespace Wabbus
 {
@@ -19,7 +20,7 @@ namespace Wabbus
 			InitializeComponent();
 
 			WabbusLink.Links.Clear();
-			WabbusLink.Links.Add(0, WabbusLink.Text.Length, "https://wabb.us");
+			WabbusLink.Links.Add(0, WabbusLink.Text.Length, "https://github.com/keelanstuart/Wabbus");
 		}
 
 		private void WabbusLink_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)

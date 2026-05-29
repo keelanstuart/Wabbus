@@ -1,5 +1,4 @@
-﻿using Explorecord;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using NAudio.Wave;
 using System;
 using System.Collections.Generic;

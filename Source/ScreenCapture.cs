@@ -7,7 +7,7 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 
-namespace Explorecord;
+namespace Wabbus;
 
 public sealed class ScreenCapture : IDisposable
 {

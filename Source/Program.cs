@@ -31,14 +31,15 @@ namespace Wabbus
 				return;
 			}
 
-			_settings = Settings.LoadOrCreate();
-
 			ApplicationConfiguration.Initialize();
 			Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
 			Application.EnableVisualStyles();
 			Application.SetCompatibleTextRenderingDefault(false);
 
 			ShowSplash();
+
+			EnsureFFMPEGIsPresent();
+			_settings = Settings.LoadOrCreate();
 
 			TrayContext.SetConsoleVisible(_settings.ConsoleVisible);
 
@@ -67,6 +68,36 @@ namespace Wabbus
 			Application.Run(splash);
 		}
 
+		public static bool EnsureFFMPEGIsPresent()
+		{
+			Application.UseWaitCursor = true;
+
+			bool ffmpeg_present = Helper.IsWingetPackageInstalled("Gyan.FFmpeg");
+
+			if (!ffmpeg_present)
+			{
+				if (MessageBox.Show(
+					"Video capture requires ffmpeg. Install missing component now?",
+					"Wabbus Video Capture Requirement", MessageBoxButtons.YesNo) == DialogResult.No)
+				{
+					return false;
+				}
+
+				if (!ffmpeg_present)
+					Helper.RunProcessAndWait("winget", "install ffmpeg");
+
+				ffmpeg_present = Helper.IsWingetPackageInstalled("ggml.ffmpegcpp");
+				if (!ffmpeg_present)
+				{
+					MessageBox.Show("FFMPEG install failed!", "Wabbus Video Capture Issue", MessageBoxButtons.OK);
+					return false;
+				}
+			}
+
+			Application.UseWaitCursor = false;
+			return true;
+		}
+
 		public static bool EnsureSummarizationComponentsArePresent()
 		{
 			// summarization is only available if:
@@ -91,7 +122,7 @@ namespace Wabbus
 				if (!llama_present)
 					Helper.RunProcessAndWait("winget", "install llama.cpp");
 
-				if (!llama_present)
+				if (!phi3_present)
 					Helper.RunProcessAndWait("curl",
 						$"-L -o \"{Program._settings.SummarizationModel}\" " +
 						"https://huggingface.co/microsoft/Phi-3-mini-4k-instruct-gguf/resolve/main/Phi-3-mini-4k-instruct-q4.gguf?download=true");

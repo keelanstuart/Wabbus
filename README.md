@@ -43,13 +43,13 @@
   <br><br>
   Need a simple, portable way to send reports to others outside your organization? Export to HTML and print to PDF.
   <br>
-  <a href="./Images/Example_ReportExport.pdf">Bob's your uncle</a>.
+  <a href="./Media/Example_ReportExport.pdf">Bob's your uncle</a>.
 </p>
 <br>
 
 <h2>So, how's Wabbus work <i>exactly</i>?</h2>
 <p>
-  <img src="./Images/Example_SystemTray.png" align="right" width="20%" />
+  <img src="./Media/Example_SystemTray.png" align="right" width="20%" />
   Wabbus lives on your system tray... by right-clicking the Wabbus icon and using the context menu there, you can access
   the settings dialog, change the output folder, and toggle visibility for Wabbus' two main components: the <b>Action Panel</b>
   (the buttons that attach to applications) and the <b>Report Browser</b> that lets you review reports. When you start
@@ -58,7 +58,7 @@
 </p>
 <br>
 <p>
-  <img src="./Images/Example_TagButtons.png" align="left" width="45%" />
+  <img src="./Media/Example_TagButtons.png" align="left" width="45%" />
   Shown here attached to <a href="https://qgis.org">QGIS</a> (a FOSS geospatial software package), the <b>Action Panel</b> has the <b>Tag Buttons</b>
   that let you start and stop recording. It normally sits just to the left of the Windows system buttons on an application
   window's title bar (it's adjustable, but we'll get to that later).
@@ -74,7 +74,7 @@
 </p>
 <br>
 <p>
-  <img src="./Images/Example_ReportBrowser.png" align="right" width="65%" />
+  <img src="./Media/Example_ReportBrowser.png" align="right" width="65%" />
   To review your captures, open the <b>Report Browser</b>. It will display a thumbnail from your recording session, the
   transcription / summary, and temporo-spatial details like user and computer names, time, and window title. It can also
   open your visual media, play back your audio, and if you've written a plug-in, pass any captured metadata back to it,
@@ -87,8 +87,8 @@
 
 <h2>Plug-ins, you say?</h2>
 <p>
-  <img src="./Images/Example_Settings.png" width="48%" />
-  <img src="./Images/Example_PluginWizard.png" width="48%" />
+  <img src="./Media/Example_Settings.png" width="48%" />
+  <img src="./Media/Example_PluginWizard.png" width="48%" />
   <br><br>
   That's right: Wabbus can collect, store, and <i>re-</i>store your domain-specific metadata. Open the <b>Settings</b> dialog
   to access the plug-in list and generate new plug-ins using the <b>Plug-in Wizard</b>. Just provide a source file location,

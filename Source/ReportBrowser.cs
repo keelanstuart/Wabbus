@@ -11,6 +11,7 @@ using System.Runtime;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
+using Wabbus;
 using static System.Net.WebRequestMethods;
 
 namespace Wabbus

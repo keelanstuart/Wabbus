@@ -11,6 +11,7 @@ using System.Runtime.Intrinsics.Arm;
 using System.Security.Policy;
 using System.Text;
 using System.Windows.Forms;
+using Wabbus;
 
 namespace Wabbus
 {
