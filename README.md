@@ -4,7 +4,7 @@
   screenshots, video, and plugin-defined metadata directly from live software and visualizers to create richly searchable
   reports that preserve the context needed for testing, debugging, analysis, and AI-assisted workflows.
   <br><br>
-  Its unique ability to attach record buttons to any window makes Wabbus a powerful experience acquisition tool, where
+  Its unique ability to attach record buttons to any window makes Wabbus a powerful moment capture tool, where
   the cost of preserving a moment of interest is little more than the time it takes to describe it.
 </p>
 <br clear="left" />
@@ -59,7 +59,7 @@
 <br>
 <p>
   <img src="./Images/Example_TagButtons.png" align="left" width="45%" />
-  Shown here attached to <a href="qgis.org">QGIS</a> (a FOSS geospatial software package), the <b>Action Panel</b> has the <b>Tag Buttons</b>
+  Shown here attached to <a href="https://qgis.org">QGIS</a> (a FOSS geospatial software package), the <b>Action Panel</b> has the <b>Tag Buttons</b>
   that let you start and stop recording. It normally sits just to the left of the Windows system buttons on an application
   window's title bar (it's adjustable, but we'll get to that later).
   <br><br>
