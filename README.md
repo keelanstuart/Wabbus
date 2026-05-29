@@ -32,7 +32,7 @@
 
 <h2>Sharing is caring</h2>
 <p>
-  Have more than one person testing? Point Wabbus at a shared database and multiple users can add, review, and search
+  Have more than one person testing? Point Wabbus at a shared network location and multiple users can add, review, and search
   reports simultaneously. Wabbus stores the network-qualified username, computer name, time, and window name for every
   capture. With its integrated, straightforward plug-in system, Wabbus can even store metadata like software versions,
   geospatial locations, simulation parameters, or any other domain-specific values that only <i>you</i> know about and
