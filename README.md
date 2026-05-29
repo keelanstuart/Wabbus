@@ -86,15 +86,15 @@
 
 <h2>Plug-ins, you say?</h2>
 <p>
-  <img src="./Images/Example_Settings.png" align="left" width="30%" />
+  <img src="./Images/Example_Settings.png" align="left" width="40%" />
   That's right: Wabbus does plug-ins, too. Open the <b>Settings</b> dialog to access the plug-in list and generate new
   plug-ins using the <b>Plug-in Wizard</b>. Just provide a source file location, name, and partial title bar text (used to
   identify windows that you care about) and Wabbus will spit out boilerplate C# code for you.
-  <img src="./Images/Example_PluginWizard.png" align="right" width="30%" />
+  <img src="./Images/Example_PluginWizard.png" align="right" width="40%" />
   <br>
   <br clear="right">
 </p>
-<p>
+<div style="clear:both;"><p>
   <pre><code>
 // Wabbus "My New Plugin" plugin, generated 5/29/2026 9:03:09 AM by keela
 
@@ -167,5 +167,4 @@ namespace Wabbus.UserPlugins
 	}
 }
   </code></pre>
-  </div>
-</p>
+</p></div>
