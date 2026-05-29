@@ -53,8 +53,7 @@
   Wabbus lives on your system tray... by right-clicking the Wabbus icon and using the context menu there, you can access
   the settings dialog, change the output folder, and toggle visibility for Wabbus' two main components: the <b>Action Panel</b>
   (the buttons that attach to applications) and the <b>Report Browser</b> that lets you review reports. When you start
-  developing plug-ins, there's also a Debug Console. Wabbus could sit quietly, invisibly in the background, waiting for your
-  application to pop up... and then <b><i>boom</i></b>! You see the tag buttons appear.
+  developing plug-ins, there's also a Debug Console. Wabbus can sit quietly in the background waiting for your target application to appear. The moment it does, the tag buttons attach themselves to the application's title bar.
 </p>
 <br>
 <p>
