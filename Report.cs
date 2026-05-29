@@ -83,6 +83,18 @@ namespace Wabbus
 			get => _base_media_path + ".mp4";
 		}
 
+		public string Details
+		{
+			get
+			{
+				string creation_time = CreationTimeUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
+				return
+					$"{Creator} @ {MachineName}\r\n" +
+					$"{creation_time}\r\n" +
+					$"{WindowTitle}";
+			}
+		}
+
 		public string GetReportTypeName(ReportType t)
 		{
 			return ReportTypeName[(int)t];

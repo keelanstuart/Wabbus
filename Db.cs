@@ -60,8 +60,6 @@ namespace Wabbus
 			}
 		}
 
-
-#if true
 		public static void InsertReport(string dbPath, Report report)
 		{
 			using var conn = new SqliteConnection($"Data Source={dbPath}");
@@ -140,95 +138,6 @@ namespace Wabbus
 				throw;
 			}
 		}
-#else
-		public static void InsertReport(string dbPath, Report report)
-		{
-			var conn = new SqliteConnection($"Data Source={dbPath}");
-			if (conn != null)
-			{
-				conn.Open();
-
-				// get the last record id (sigh)
-				// it can fail and throw, so catch exceptions (even if they're ignored)
-				int id = 0;
-				var query_get_id = conn.CreateCommand();
-				query_get_id.CommandText = "SELECT id from reports ORDER BY id DESC LIMIT 1;";
-				var id_reader = query_get_id.ExecuteReader();
-				if (id_reader != null)
-				{
-					try
-					{
-						id_reader.Read();
-						id = (int)id_reader.GetInt64(0);
-					}
-#pragma warning disable CS0168
-					catch (Exception ex)
-					{
-						// We don't necessarily need to DO anything here, just don't unwind out of this function... id ==
-					}
-#pragma warning restore CS0168
-				}
-
-				// increment so the plugin metadata knows where to point
-				id++;
-
-				using (var tx = conn.BeginTransaction())
-				{
-					var cmd_insert_report = conn.CreateCommand();
-					cmd_insert_report.CommandText =
-						"INSERT INTO reports (" +
-						" report_type," +
-						" creation_time_utc, creator," +
-						" machine_name, window_title," +
-						" base_media_path, transcript" +
-						") VALUES (" +
-						" $report_type," +
-						" $creation_time_utc, $creator," +
-						" $machine_name, $window_title," +
-						" $base_media_path, $transcript);";
-
-					cmd_insert_report.Parameters.AddWithValue("$report_type", report._report_type);
-					cmd_insert_report.Parameters.AddWithValue("$creation_time_utc", report._creation_time_utc.ToString("o"));
-					cmd_insert_report.Parameters.AddWithValue("$creator", report._creator ?? "");
-					cmd_insert_report.Parameters.AddWithValue("$machine_name", report._machine_name ?? "");
-					cmd_insert_report.Parameters.AddWithValue("$window_title", report._window_title ?? "");
-					cmd_insert_report.Parameters.AddWithValue("$base_media_path", report._base_media_path ?? "");
-					cmd_insert_report.Parameters.AddWithValue("$transcript", report._transcript ?? "");
-
-					cmd_insert_report.ExecuteNonQuery();
-
-					if (report._plugin_metadata != null)
-					{
-						for (int i = 0; i < report._plugin_metadata.Count; i++)
-						{
-							var cmd_insert_metadata = conn.CreateCommand();
-							cmd_insert_metadata.CommandText =
-								"INSERT INTO plugin_metadata (" +
-								" report_id," +
-								" plugin_guid," +
-								" metadata" +
-								") VALUES (" +
-								" $report_id," +
-								" $plugin_guid," +
-								" $metadata);";
-
-							cmd_insert_metadata.Parameters.AddWithValue("$report_id", id);
-							cmd_insert_metadata.Parameters.AddWithValue("$plugin_guid", report._plugin_metadata[i].Item1.ToString());
-							cmd_insert_metadata.Parameters.AddWithValue("$metadata", report._plugin_metadata[i].Item2);
-
-							cmd_insert_metadata.ExecuteNonQuery();
-						}
-					}
-
-					tx.Commit();
-				}
-
-				ReportInserted?.Invoke();
-
-				conn.Close();
-			}
-		}
-#endif
 
 		public static void DeleteById(string dbPath, long id)
 		{
@@ -387,6 +296,5 @@ namespace Wabbus
 
 			return results;
 		}
-
 	}
 }

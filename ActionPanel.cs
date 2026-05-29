@@ -14,35 +14,79 @@ using System.Windows.Forms;
 
 namespace Wabbus
 {
+	public sealed class CaptureButtonState
+	{
+		public Button Button { get; }
+		public ButtonImageSet Images { get; }
+		public Color OriginalBorderColor { get; }
+		public Action ClickStopAction { get; }
+
+		public CaptureButtonState(Button button, ButtonImageSet images,	Action clickStopAction)
+		{
+			Button = button;
+			Images = images;
+			OriginalBorderColor = button.FlatAppearance.BorderColor;
+			ClickStopAction = clickStopAction;
+		}
+
+		public void ApplyImage(int side, ButtonImageSet.ColorMode mode)
+		{
+			Images.ApplyImage(side, mode);
+		}
+
+		public void SetWarningBorder(bool flash)
+		{
+			Button.FlatAppearance.BorderColor = flash ? Color.HotPink : OriginalBorderColor;
+			Button.FlatAppearance.BorderSize = flash ? 2 : 0;
+		}
+
+		public void ResetVisuals(int side)
+		{
+			Images.ApplyImage(side, ButtonImageSet.ColorMode.Normal);
+			Button.FlatAppearance.BorderColor = OriginalBorderColor;
+			Button.FlatAppearance.BorderSize = 0;
+		}
+	}
 
 	public partial class ActionPanel : Form
 	{
 		public float _scale = 1.0f;
-		private readonly ButtonImageSet _btnTag;
-		private readonly ButtonImageSet _btnVidTag;
-		CaptureSession? _activeSession = null;
-		private readonly System.Windows.Forms.Timer _repositionTimer;
 		public int _btn_side;
+
+		private readonly CaptureButtonState _tagButton;
+		private readonly CaptureButtonState _videoButton;
+		private CaptureButtonState? _activeButton;
+		CaptureSession? _activeSession = null;
+
+		private readonly System.Windows.Forms.Timer _repositionTimer;
+		private readonly System.Windows.Forms.Timer _recordingTimer;
+
+		bool _flash = false;
 
 		public ActionPanel()
 		{
 			InitializeComponent();
 
-			_btnTag = new ButtonImageSet(ButtonTag, Properties.Resources.Image_Tag);
-			_btnVidTag = new ButtonImageSet(ButtonVideoTag, Properties.Resources.Image_VideoTag);
+			_tagButton = new CaptureButtonState(ButtonTag,
+				new ButtonImageSet(ButtonTag, Properties.Resources.Image_Tag),
+				() => ButtonTag_Click(ButtonTag, EventArgs.Empty));
+
+			_videoButton = new CaptureButtonState(ButtonVideoTag,
+				new ButtonImageSet(ButtonVideoTag, Properties.Resources.Image_VideoTag),
+				() => ButtonVideoTag_Click(ButtonVideoTag, EventArgs.Empty));
 
 			uint dpi = Win32.GetDpiForWindow(this.Handle);
 			_scale = (float)dpi / 96f;
 
 			_btn_side = Win32.GetSystemMetricsForDpi(Win32.SM_CYCAPTION, (int)dpi);
 
-			_btnTag.ApplyImage(_btn_side, false);
+			_tagButton.ApplyImage(_btn_side, ButtonImageSet.ColorMode.Normal);
 			ButtonTag.Size = new Size(_btn_side, _btn_side);
-			toolTipTag.SetToolTip(ButtonTag, "Begin Tag Capture");
+			toolTipTag.SetToolTip(ButtonTag, "Start / End Tag Capture");
 
-			_btnVidTag.ApplyImage(_btn_side, false);
+			_videoButton.ApplyImage(_btn_side, ButtonImageSet.ColorMode.Normal);
 			ButtonVideoTag.Size = new Size(_btn_side, _btn_side);
-			toolTipVideoTag.SetToolTip(ButtonVideoTag, "Begin Video Tag Capture");
+			toolTipVideoTag.SetToolTip(ButtonVideoTag, "Start / End Video Tag Capture");
 
 			ClientSize = new Size(_btn_side * 2 + 2, _btn_side);
 
@@ -50,6 +94,10 @@ namespace Wabbus
 			_repositionTimer.Interval = 100; // ms
 			_repositionTimer.Tick += RepositionTimer_Tick;
 			_repositionTimer.Start();
+
+			_recordingTimer = new System.Windows.Forms.Timer();
+			_recordingTimer.Interval = 500; // ms
+			_recordingTimer.Tick += RecordingTimer_Tick;
 		}
 
 		protected override CreateParams CreateParams
@@ -130,17 +178,49 @@ namespace Wabbus
 			}
 		}
 
-		private void ButtonTag_Click(object sender, EventArgs e)
+		private void RecordingTimer_Tick(object? sender, EventArgs e)
 		{
-			CaptureSession.AudioMode am = Program._settings.EnableTextToSpeech ? CaptureSession.AudioMode.Text : CaptureSession.AudioMode.Speech;
+			if (_activeSession == null || _activeButton == null)
+				return;
+
+			_flash ^= true;
+
+			int t = _activeSession.DurationInSeconds();
+
+			var mode = _flash
+				? ButtonImageSet.ColorMode.Green
+				: ButtonImageSet.ColorMode.Normal;
+
+			_activeButton.ApplyImage(_btn_side, mode);
+
+			if (t > 45)
+				_activeButton.SetWarningBorder(_flash);
+
+			if (t > 60)
+			{
+				_recordingTimer.Stop();
+				_activeButton.ClickStopAction();
+			}
+		}
+
+		private void ToggleCapture(CaptureButtonState activeButton, Button otherButton,	CaptureSession.VideoMode videoMode)
+		{
+			CaptureSession.AudioMode audioMode = Program._settings.EnableTextToSpeech ?
+				CaptureSession.AudioMode.Text : CaptureSession.AudioMode.Speech;
 
 			if (_activeSession == null)
 			{
-				_activeSession = new CaptureSession(Program._settings.DatabasePath(), am, CaptureSession.VideoMode.Screenshot);
+				_activeSession = new CaptureSession(Program._settings.DatabasePath(), audioMode, videoMode);
+
 				_activeSession.BeginCapture();
 
-				// disable the other button
-				ButtonVideoTag.Enabled = false;
+				_activeButton = activeButton;
+				otherButton.Enabled = false;
+
+				_recordingTimer.Start();
+
+				activeButton.ApplyImage(_btn_side, ButtonImageSet.ColorMode.Green);
+				_flash = true;
 			}
 			else
 			{
@@ -150,48 +230,29 @@ namespace Wabbus
 				});
 
 				_activeSession = null;
-				ButtonVideoTag.Enabled = true;
+				_activeButton = null;
+
+				otherButton.Enabled = true;
+				_recordingTimer.Stop();
+
+				activeButton.ResetVisuals(_btn_side);
 			}
+		}
+
+		private void ButtonTag_Click(object sender, EventArgs e)
+		{
+			ToggleCapture(
+				_tagButton,
+				ButtonVideoTag,
+				CaptureSession.VideoMode.Screenshot);
 		}
 
 		private void ButtonVideoTag_Click(object sender, EventArgs e)
 		{
-			CaptureSession.AudioMode am = Program._settings.EnableTextToSpeech ? CaptureSession.AudioMode.Text : CaptureSession.AudioMode.Speech;
-
-			if (_activeSession == null)
-			{
-				_activeSession = new CaptureSession(Program._settings.DatabasePath(), am, CaptureSession.VideoMode.Video);
-				_activeSession.BeginCapture();
-
-				// disable the other button
-				ButtonTag.Enabled = false;
-			}
-			else
-			{
-				_activeSession.EndCapture(async session =>
-				{
-					await session.CreateReportAsync();
-				});
-
-				_activeSession = null;
-				ButtonTag.Enabled = true;
-			}
-		}
-
-		private void ButtonTag_MouseHover(object sender, EventArgs e)
-		{
-		}
-
-		private void ButtonTag_MouseLeave(object sender, EventArgs e)
-		{
-		}
-
-		private void ButtonVideoTag_MouseHover(object sender, EventArgs e)
-		{
-		}
-
-		private void ButtonVideoTag_MouseLeave(object sender, EventArgs e)
-		{
+			ToggleCapture(
+				_videoButton,
+				ButtonTag,
+				CaptureSession.VideoMode.Video);
 		}
 	}
 }

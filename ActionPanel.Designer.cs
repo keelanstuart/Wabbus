@@ -55,8 +55,6 @@
 			ButtonTag.TabStop = false;
 			ButtonTag.UseVisualStyleBackColor = true;
 			ButtonTag.Click += ButtonTag_Click;
-			ButtonTag.MouseLeave += ButtonTag_MouseLeave;
-			ButtonTag.MouseHover += ButtonTag_MouseHover;
 			// 
 			// ButtonVideoTag
 			// 
@@ -77,8 +75,6 @@
 			ButtonVideoTag.TabStop = false;
 			ButtonVideoTag.UseVisualStyleBackColor = true;
 			ButtonVideoTag.Click += ButtonVideoTag_Click;
-			ButtonVideoTag.MouseLeave += ButtonVideoTag_MouseLeave;
-			ButtonVideoTag.MouseHover += ButtonVideoTag_MouseHover;
 			// 
 			// toolTipTag
 			// 
@@ -113,7 +109,6 @@
 			Controls.Add(ButtonTag);
 			DoubleBuffered = true;
 			FormBorderStyle = FormBorderStyle.None;
-			Icon = (Icon)resources.GetObject("$this.Icon");
 			MaximizeBox = false;
 			MinimizeBox = false;
 			Name = "ActionPanel";

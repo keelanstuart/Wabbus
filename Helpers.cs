@@ -198,6 +198,20 @@ internal static class Win32
 		string lpExistingFileName,
 		string? lpNewFileName,
 		int dwFlags);
+
+	public const int GWL_STYLE = -16;
+	public const int GWL_EXSTYLE = -20;
+
+	public const long WS_CAPTION = 0x00C00000L;
+	public const long WS_EX_TOOLWINDOW = 0x00000080L;
+
+	public const uint GW_OWNER = 4;
+
+	[DllImport("user32.dll")]
+	public static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
+
+	[DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]
+	public static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
 }
 
 internal static class Helper
@@ -265,19 +279,40 @@ internal static class Helper
 			if (!Win32.IsWindowVisible(hWnd))
 				return true;
 
+			// Ignore owned/pop-up helper windows.
+			if (Win32.GetWindow(hWnd, Win32.GW_OWNER) != IntPtr.Zero)
+				return true;
+
+			long style = Win32.GetWindowLongPtr(hWnd, Win32.GWL_STYLE).ToInt64();
+			long exstyle = Win32.GetWindowLongPtr(hWnd, Win32.GWL_EXSTYLE).ToInt64();
+
+			// Must look like a "real" top-level framed window.
+			bool hasCaption =
+				(style & Win32.WS_CAPTION) == Win32.WS_CAPTION;
+
+			if (!hasCaption)
+				return true;
+
+			// Skip tool windows / tooltips / floating junk.
+			bool isToolWindow =
+				(exstyle & Win32.WS_EX_TOOLWINDOW) == Win32.WS_EX_TOOLWINDOW;
+
+			if (isToolWindow)
+				return true;
+
 			var sb = new StringBuilder(512);
 			Win32.GetWindowText(hWnd, sb, sb.Capacity);
 
 			var title = sb.ToString();
 
-			if (!string.IsNullOrEmpty(title) &&
+			if (!string.IsNullOrWhiteSpace(title) &&
 				title.IndexOf(titlePart, StringComparison.OrdinalIgnoreCase) >= 0)
 			{
 				found = hWnd;
-				return false; // stop enumeration
+				return false;
 			}
 
-			return true; // continue
+			return true;
 		}, IntPtr.Zero);
 
 		return found;
@@ -328,7 +363,67 @@ internal static class Helper
         return (process.ExitCode, output, error);
     }
 
-    public static Bitmap CreateScaledBitmap(Image src, int w, int h, bool saturate_alpha = false)
+	public static bool RunProcessAndWait(string exe, string args)
+	{
+		using Process p = new Process();
+
+		p.StartInfo = new ProcessStartInfo
+		{
+			FileName = exe,
+			Arguments = args,
+			UseShellExecute = false,
+			CreateNoWindow = false
+		};
+
+		p.Start();
+
+		p.WaitForExit();
+
+		return p.ExitCode == 0;
+	}
+
+	public static bool IsWingetPackageInstalled(string packageId)
+	{
+		try
+		{
+			using var p = new Process();
+
+			p.StartInfo = new ProcessStartInfo
+			{
+				FileName = "winget",
+				Arguments = $"list --id \"{packageId}\"",
+				UseShellExecute = false,
+				RedirectStandardOutput = true,
+				RedirectStandardError = true,
+				CreateNoWindow = true
+			};
+
+			p.Start();
+
+			string output = p.StandardOutput.ReadToEnd();
+			string error = p.StandardError.ReadToEnd();
+
+			p.WaitForExit();
+
+			if (p.ExitCode != 0)
+				return false;
+
+			// winget says this when nothing matches
+			if (output.IndexOf("No installed package found", StringComparison.OrdinalIgnoreCase) >= 0)
+				return false;
+
+			// If the package id appears in the output, then it's probably installed
+			return output.IndexOf(
+				packageId,
+				StringComparison.OrdinalIgnoreCase) >= 0;
+		}
+		catch
+		{
+			return false;
+		}
+	}
+
+	public static Bitmap CreateScaledBitmap(Image src, int w, int h, bool saturate_alpha = false)
     {
         var bmp = new Bitmap(w, h);
         bmp.SetResolution(src.HorizontalResolution, src.VerticalResolution);
@@ -364,42 +459,37 @@ internal static class Helper
 		return bmp;
     }
 
-    public static Bitmap CreateDesaturatedBitmap(Image src)
-    {
-        var bmp = new Bitmap(src.Width, src.Height);
-        bmp.SetResolution(src.HorizontalResolution, src.VerticalResolution);
+	static int ClampByte(float v) => Math.Max(0, Math.Min(255, (int)v));
 
-        using var g = Graphics.FromImage(bmp);
-        g.Clear(Color.Transparent);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+	public static Bitmap CreateDesaturatedBitmap(Image src, float red = 1.0f, float green = 1.0f, float blue = 1.0f, float alpha = 1.0f)
+	{
+		using Bitmap srcBmp = new Bitmap(src);
 
-        using var ia = new ImageAttributes();
+		Bitmap dst = new Bitmap(
+			srcBmp.Width,
+			srcBmp.Height,
+			PixelFormat.Format32bppPArgb);
 
-        var cm = new ColorMatrix(new float[][]
-        {
-			new float[] { 0.299f, 0.299f, 0.299f, 0, 0 },
-			new float[] { 0.587f, 0.587f, 0.587f, 0, 0 },
-			new float[] { 0.114f, 0.114f, 0.114f, 0, 0 },
-			new float[] { 0,      0,      0,      1, 0 },
-			new float[] { 0,      0,      0,      0, 1 }
-        });
+		for (int y = 0; y < srcBmp.Height; ++y)
+		{
+			for (int x = 0; x < srcBmp.Width; ++x)
+			{
+				Color c = srcBmp.GetPixel(x, y);
 
-        ia.SetColorMatrix(cm);
+				float grey = (0.299f * (float)c.R) + (0.587f * (float)c.G) + (0.114f * (float)c.B);
 
-        g.DrawImage(
-            src,
-            new Rectangle(0, 0, bmp.Width, bmp.Height),
-            0,
-            0,
-            src.Width,
-            src.Height,
-            GraphicsUnit.Pixel,
-            ia);
+				Color inv = Color.FromArgb(
+					ClampByte((float)c.A * alpha),
+					ClampByte(grey * red),
+					ClampByte(grey * green),
+					ClampByte(grey * blue));
 
-        return bmp;
-    }
+				dst.SetPixel(x, y, inv);
+			}
+		}
+
+		return dst;
+	}
 
 	public static Bitmap CreateHoverBitmap(Image src)
 	{
@@ -472,20 +562,23 @@ internal static class Helper
 	/// True if the foreground window belongs to the same process as targetHwnd.
 	public static bool IsTargetProcessForeground(IntPtr targetHwnd)
 	{
-		if (targetHwnd == IntPtr.Zero) return false;
+		if (targetHwnd == IntPtr.Zero)
+			return false;
 
 		var fg = GetForegroundWindow();
-		if (fg == IntPtr.Zero) return false;
+		if (fg == IntPtr.Zero)
+			return false;
 
 		GetWindowThreadProcessId(fg, out var fgPid);
 		GetWindowThreadProcessId(targetHwnd, out var targetPid);
 
-		return fgPid != 0 && fgPid == targetPid;
+		return (fgPid != 0) && (fgPid == targetPid);
 	}
 
 	public static void BringWindowToFront(AutomationElement window)
 	{
-		if (window == null) throw new ArgumentNullException(nameof(window));
+		if (window == null)
+			throw new ArgumentNullException(nameof(window));
 
 		// UIA restore/show if available
 		if (window.TryGetCurrentPattern(WindowPattern.Pattern, out var wpObj))
@@ -538,8 +631,7 @@ internal static class Helper
 				dir,
 				$"{name} ({i}){ext}");
 
-			if (!File.Exists(candidate) &&
-				!Directory.Exists(candidate))
+			if (!File.Exists(candidate) && !Directory.Exists(candidate))
 			{
 				return candidate;
 			}

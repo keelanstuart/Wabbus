@@ -39,6 +39,8 @@
 			BrowseOutputFolderButton = new Button();
 			EditFilter = new TextBox();
 			ClearFilterButton = new Button();
+			ExportButton = new Button();
+			LockButton = new Button();
 			ReportGrid = new DataGridView();
 			_toolTip = new ToolTip(components);
 			toolTipScreenshot = new ToolTip(components);
@@ -52,9 +54,9 @@
 			// _statusStrip
 			// 
 			_statusStrip.Items.AddRange(new ToolStripItem[] { toolStripStatusLabelCount });
-			_statusStrip.Location = new Point(0, 398);
+			_statusStrip.Location = new Point(0, 415);
 			_statusStrip.Name = "_statusStrip";
-			_statusStrip.Size = new Size(639, 22);
+			_statusStrip.Size = new Size(779, 22);
 			_statusStrip.TabIndex = 2;
 			_statusStrip.Text = "statusStrip1";
 			// 
@@ -76,27 +78,31 @@
 			_mainLayout.RowCount = 2;
 			_mainLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
 			_mainLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-			_mainLayout.Size = new Size(639, 398);
+			_mainLayout.Size = new Size(779, 415);
 			_mainLayout.TabIndex = 0;
 			// 
 			// _controlLayout
 			// 
-			_controlLayout.ColumnCount = 4;
-			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 62F));
-			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 82F));
-			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38F));
-			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 70F));
+			_controlLayout.ColumnCount = 6;
+			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55.5555573F));
+			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 35F));
+			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 44.4444427F));
+			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 35F));
+			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 35F));
+			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 35F));
 			_controlLayout.Controls.Add(ComboOutputFolder, 0, 0);
 			_controlLayout.Controls.Add(BrowseOutputFolderButton, 1, 0);
 			_controlLayout.Controls.Add(EditFilter, 2, 0);
 			_controlLayout.Controls.Add(ClearFilterButton, 3, 0);
+			_controlLayout.Controls.Add(ExportButton, 4, 0);
+			_controlLayout.Controls.Add(LockButton, 5, 0);
 			_controlLayout.Dock = DockStyle.Fill;
 			_controlLayout.Location = new Point(6, 6);
 			_controlLayout.Margin = new Padding(6);
 			_controlLayout.Name = "_controlLayout";
 			_controlLayout.RowCount = 1;
 			_controlLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-			_controlLayout.Size = new Size(627, 24);
+			_controlLayout.Size = new Size(767, 24);
 			_controlLayout.TabIndex = 0;
 			// 
 			// ComboOutputFolder
@@ -105,47 +111,75 @@
 			ComboOutputFolder.DropDownWidth = 300;
 			ComboOutputFolder.IntegralHeight = false;
 			ComboOutputFolder.Location = new Point(4, 0);
-			ComboOutputFolder.Margin = new Padding(4, 0, 6, 0);
+			ComboOutputFolder.Margin = new Padding(4, 0, 1, 0);
 			ComboOutputFolder.MaxDropDownItems = 10;
 			ComboOutputFolder.Name = "ComboOutputFolder";
-			ComboOutputFolder.Size = new Size(284, 23);
+			ComboOutputFolder.Size = new Size(343, 23);
 			ComboOutputFolder.TabIndex = 1;
 			_toolTip.SetToolTip(ComboOutputFolder, "The folder where new reports are stored and what the browser displays");
 			// 
 			// BrowseOutputFolderButton
 			// 
 			BrowseOutputFolderButton.Dock = DockStyle.Fill;
-			BrowseOutputFolderButton.Location = new Point(294, 0);
-			BrowseOutputFolderButton.Margin = new Padding(0, 0, 8, 0);
+			BrowseOutputFolderButton.Location = new Point(348, 0);
+			BrowseOutputFolderButton.Margin = new Padding(0, 0, 10, 0);
 			BrowseOutputFolderButton.Name = "BrowseOutputFolderButton";
-			BrowseOutputFolderButton.Size = new Size(74, 24);
+			BrowseOutputFolderButton.Size = new Size(25, 24);
 			BrowseOutputFolderButton.TabIndex = 2;
-			BrowseOutputFolderButton.Text = "Browse";
+			BrowseOutputFolderButton.Text = "...";
+			_toolTip.SetToolTip(BrowseOutputFolderButton, "Browse for the output folder");
 			BrowseOutputFolderButton.UseVisualStyleBackColor = true;
 			BrowseOutputFolderButton.Click += BrowseOutputFolderButton_Click;
 			// 
 			// EditFilter
 			// 
 			EditFilter.Dock = DockStyle.Fill;
-			EditFilter.Location = new Point(384, 0);
-			EditFilter.Margin = new Padding(8, 0, 6, 0);
+			EditFilter.Location = new Point(383, 0);
+			EditFilter.Margin = new Padding(0, 0, 1, 0);
 			EditFilter.Name = "EditFilter";
 			EditFilter.PlaceholderText = "Filter reports...";
-			EditFilter.Size = new Size(166, 23);
+			EditFilter.Size = new Size(277, 23);
 			EditFilter.TabIndex = 3;
 			_toolTip.SetToolTip(EditFilter, "Filter the reports below by keyword or creator");
 			// 
 			// ClearFilterButton
 			// 
 			ClearFilterButton.Dock = DockStyle.Fill;
-			ClearFilterButton.Location = new Point(556, 0);
-			ClearFilterButton.Margin = new Padding(0, 0, 4, 0);
+			ClearFilterButton.Location = new Point(661, 0);
+			ClearFilterButton.Margin = new Padding(0, 0, 10, 0);
 			ClearFilterButton.Name = "ClearFilterButton";
-			ClearFilterButton.Size = new Size(67, 24);
+			ClearFilterButton.Size = new Size(25, 24);
 			ClearFilterButton.TabIndex = 4;
-			ClearFilterButton.Text = "Clear";
+			ClearFilterButton.Text = "✖";
+			_toolTip.SetToolTip(ClearFilterButton, "Clear the filter");
 			ClearFilterButton.UseVisualStyleBackColor = true;
 			ClearFilterButton.Click += ClearFilterButton_Click;
+			// 
+			// ExportButton
+			// 
+			ExportButton.Dock = DockStyle.Fill;
+			ExportButton.Location = new Point(700, 0);
+			ExportButton.Margin = new Padding(4, 0, 4, 0);
+			ExportButton.Name = "ExportButton";
+			ExportButton.Size = new Size(27, 24);
+			ExportButton.TabIndex = 5;
+			ExportButton.Text = "↘";
+			_toolTip.SetToolTip(ExportButton, "Export the current selection(s)");
+			ExportButton.UseVisualStyleBackColor = true;
+			ExportButton.Click += ExportButton_Click;
+			// 
+			// LockButton
+			// 
+			LockButton.Dock = DockStyle.Fill;
+			LockButton.Font = new Font("Webdings", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 2);
+			LockButton.Location = new Point(735, 0);
+			LockButton.Margin = new Padding(4, 0, 4, 0);
+			LockButton.Name = "LockButton";
+			LockButton.Size = new Size(28, 24);
+			LockButton.TabIndex = 6;
+			LockButton.Text = "Ï";
+			LockButton.UseVisualStyleBackColor = true;
+			LockButton.Click += LockButton_Click;
 			// 
 			// ReportGrid
 			// 
@@ -174,9 +208,15 @@
 			ReportGrid.ShowCellToolTips = false;
 			ReportGrid.ShowEditingIcon = false;
 			ReportGrid.ShowRowErrors = false;
-			ReportGrid.Size = new Size(639, 362);
+			ReportGrid.Size = new Size(779, 379);
 			ReportGrid.StandardTab = true;
 			ReportGrid.TabIndex = 0;
+			// 
+			// _toolTip
+			// 
+			_toolTip.AutoPopDelay = 5000;
+			_toolTip.InitialDelay = 500;
+			_toolTip.ReshowDelay = 100;
 			// 
 			// toolTipScreenshot
 			// 
@@ -204,7 +244,7 @@
 			// 
 			AutoScaleDimensions = new SizeF(7F, 15F);
 			AutoScaleMode = AutoScaleMode.Font;
-			ClientSize = new Size(639, 420);
+			ClientSize = new Size(779, 437);
 			Controls.Add(_mainLayout);
 			Controls.Add(_statusStrip);
 			Icon = (Icon)resources.GetObject("$this.Icon");
@@ -229,11 +269,12 @@
 		private Button BrowseOutputFolderButton;
 		private TextBox EditFilter;
 		private Button ClearFilterButton;
+		private Button LockButton;
+		private Button ExportButton;
 		private DataGridView ReportGrid;
 		private ToolTip _toolTip;
 		private ToolStripStatusLabel toolStripStatusLabelCount;
 		private ToolTip toolTipScreenshot;
 		private ToolTip toolTipVideo;
-
 	}
 }

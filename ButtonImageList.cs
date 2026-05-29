@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Security.Policy;
 using System.Text;
 
 namespace Wabbus
@@ -10,6 +11,15 @@ namespace Wabbus
 		private readonly Image _baseImage;
 		private readonly Dictionary<int, Image> _imgByPx = new(); // key = side length in pixels
 		private readonly Dictionary<int, Image> _imgByPxGrey = new(); // key = side length in pixels
+		private readonly Dictionary<int, Image> _imgByPxGreen = new(); // key = side length in pixels
+		private readonly Dictionary<int, Image> _imgByPxRed = new(); // key = side length in pixels
+
+		public enum ColorMode
+		{
+			Normal = 0,
+			Green,
+			Red
+		}
 
 		public ButtonImageSet(Button button, Image baseImage)
 		{
@@ -17,7 +27,7 @@ namespace Wabbus
 			_baseImage = baseImage ?? throw new ArgumentNullException(nameof(baseImage));
 		}
 
-		public void ApplyImage(int targetIconPx, bool hover)
+		public void ApplyImage(int targetIconPx, ColorMode m)
 		{
 			targetIconPx = Math.Max(1, targetIconPx);
 
@@ -33,9 +43,34 @@ namespace Wabbus
 				_imgByPxGrey[targetIconPx] = greyimg;
 			}
 
+			if (!_imgByPxGreen.TryGetValue(targetIconPx, out var greenimg))
+			{
+				greenimg = Helper.CreateDesaturatedBitmap(img, 0.8f, 2.0f, 0.8f);
+				_imgByPxGreen[targetIconPx] = greenimg;
+			}
+
+			if (!_imgByPxRed.TryGetValue(targetIconPx, out var redimg))
+			{
+				redimg = Helper.CreateDesaturatedBitmap(img, 2.0f, 1.5f, 0.8f);
+				_imgByPxRed[targetIconPx] = redimg;
+			}
+
 			if (Button.Enabled)
 			{
-				Button.Image = img;
+				switch (m)
+				{
+					case ColorMode.Normal:
+						Button.Image = img;
+						break;
+
+					case ColorMode.Green:
+						Button.Image = greenimg;
+						break;
+
+					case ColorMode.Red:
+						Button.Image = redimg;
+						break;
+				}
 			}
 			else
 				Button.Image = greyimg;
@@ -51,14 +86,22 @@ namespace Wabbus
 			// base image
 			foreach (var img in _imgByPx.Values)
 				img.Dispose();
-
 			_imgByPx.Clear();
 
 			// grey image
 			foreach (var img in _imgByPxGrey.Values)
 				img.Dispose();
-
 			_imgByPxGrey.Clear();
+
+			// green image
+			foreach (var img in _imgByPxGreen.Values)
+				img.Dispose();
+			_imgByPxGreen.Clear();
+
+			// red image
+			foreach (var img in _imgByPxRed.Values)
+				img.Dispose();
+			_imgByPxRed.Clear();
 		}
 	}
 }

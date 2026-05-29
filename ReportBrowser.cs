@@ -1,4 +1,5 @@
-﻿using NAudio.Wave;
+﻿using Microsoft.VisualBasic.ApplicationServices;
+using NAudio.Wave;
 using SQLitePCL;
 using System;
 using System.Collections.Generic;
@@ -44,8 +45,7 @@ namespace Wabbus
 		private const string ColThumb = "Thumbnail";
 		private const string ColPlay = "Play";
 		private const string ColTranscription = "Transcription";
-		private const string ColCreationTime = "Creation Time";
-		private const string ColCreator = "Creator";
+		private const string ColDetails = "Details";
 
 		private BindingList<Report> _rows = new();
 
@@ -172,36 +172,27 @@ namespace Wabbus
 				HeaderText = ColTranscription,
 				DataPropertyName = nameof(Report.Transcript),
 				FillWeight = 50,
-				MinimumWidth = 180,
+				MinimumWidth = 200,
 				AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
 			};
 			transcriptCol.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
 			transcriptCol.DefaultCellStyle.Alignment = DataGridViewContentAlignment.TopLeft;
-			transcriptCol.DefaultCellStyle.Padding = new Padding(4);
+			transcriptCol.DefaultCellStyle.Padding = new Padding(4, 8, 4, 8);
 
-			var createdCol = new DataGridViewTextBoxColumn
+			var detailsCol = new DataGridViewTextBoxColumn
 			{
-				Name = ColCreationTime,
-				HeaderText = ColCreationTime,
-				DataPropertyName = nameof(Report.CreationTimeUtc),
-				FillWeight = 12,
-				MinimumWidth = 90,
+				Name = ColDetails,
+				HeaderText = ColDetails,
+				DataPropertyName = nameof(Report.Details),
+				FillWeight = 30,
+				MinimumWidth = 150,
 				AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
 			};
-			createdCol.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+			detailsCol.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+			detailsCol.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
+			detailsCol.DefaultCellStyle.Padding = new Padding(4, 8, 4, 8);
 
-			var creatorCol = new DataGridViewTextBoxColumn
-			{
-				Name = ColCreator,
-				HeaderText = ColCreator,
-				DataPropertyName = nameof(Report.Creator),
-				FillWeight = 10,
-				MinimumWidth = 70,
-				AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
-			};
-			creatorCol.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
-
-			ReportGrid.Columns.AddRange(idCol, thumbCol, playCol, transcriptCol, createdCol, creatorCol);
+			ReportGrid.Columns.AddRange(idCol, thumbCol, playCol, transcriptCol, detailsCol);
 			ReportGrid.Focus();
 
 			// set up the thumbnail hover stuff...
@@ -221,6 +212,8 @@ namespace Wabbus
 			_rowMenu.Items.Add(new ToolStripSeparator());
 			_rowMenu.Items.Add(new ToolStripMenuItem("Delete selected row(s)", null, async (_, __) => await DeleteSelectedAsync()));
 			ReportGrid.ContextMenuStrip = _rowMenu;
+
+			UpdateLockButton();
 		}
 
 		// rebuilds the contents of the output folder drop-down
@@ -559,6 +552,84 @@ namespace Wabbus
 		{
 			_filter = filter.Trim();
 			_ = LoadReportsAsync(force: true);
+		}
+
+		private bool IsCurrentlyLocked()
+		{
+			return System.IO.File.Exists(Program._settings.LockedDatabasePath());
+		}
+
+		private void SetLockState(bool ls)
+		{
+			// we want to lock things up for this user so they can open the database without
+			// shutting others out
+			if (ls)
+			{
+			}
+			else
+			{
+			}
+
+			UpdateLockButton();
+		}
+
+		private void UpdateLockButton()
+		{
+			if (IsCurrentlyLocked())
+			{
+				LockButton.Text = "Ð";
+				_toolTip.SetToolTip(LockButton, "Unlock the current database");
+				LockButton.BackColor = Color.OrangeRed;
+				LockButton.ForeColor = Color.PaleGoldenrod;
+			}
+			else
+			{
+				LockButton.Text = "Ï";
+				_toolTip.SetToolTip(LockButton, "Lock the current database (see documentation)");
+				LockButton.BackColor = SystemColors.Control;
+				LockButton.ForeColor = SystemColors.ControlText;
+			}
+		}
+
+		private void LockButton_Click(object sender, EventArgs e)
+		{
+			SetLockState(!IsCurrentlyLocked());
+		}
+
+		private void ExportButton_Click(object sender, EventArgs e)
+		{
+			using var dlg = new SaveFileDialog();
+
+			dlg.Title = "Export Wabbus Report";
+			dlg.Filter =
+				"HTML Files (*.html)|*.html|" +
+				"All Files (*.*)|*.*";
+
+			dlg.DefaultExt = "html";
+			dlg.AddExtension = true;
+			dlg.OverwritePrompt = true;
+			dlg.CheckPathExists = true;
+
+			dlg.FileName =
+				$"WabbusExport_{DateTime.Now:yyyyMMdd_HHmmss}.html";
+
+			if (dlg.ShowDialog(this) == DialogResult.OK)
+			{
+				// if there are any rows selected, export only those...
+				// ...but export everything if nothing is selected
+				IEnumerable<Report> export_rows =
+					(ReportGrid.SelectedRows.Count > 0) ?
+						ReportGrid.SelectedRows
+							.Cast<DataGridViewRow>()
+							.Select(r => r.DataBoundItem)
+							.OfType<Report>() :
+						ReportGrid.Rows
+							.Cast<DataGridViewRow>()
+							.Select(r => r.DataBoundItem)
+							.OfType<Report>();
+
+				Export.Html(export_rows, dlg.FileName);
+			}
 		}
 
 		// make sure that right-clicking will select the clicked row if it's not selected before bringing up the context menu

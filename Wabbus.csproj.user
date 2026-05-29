@@ -4,9 +4,6 @@
     <Compile Update="About.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Update="ActionPanel.cs">
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Update="PluginWizardDlg.cs">
       <SubType>Form</SubType>
     </Compile>

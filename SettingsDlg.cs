@@ -83,6 +83,11 @@ namespace Wabbus
 			textBoxSTTModel.Text = Program._settings.LanguageModel;
 			panelSTT.Enabled = checkBoxSTT.Checked;
 
+			// avoid slow validation of summarization by assigning the CheckChanged
+			// handler after using the settings value on it
+			checkBoxSummarize.Checked = Program._settings.EnableSummarization;
+			checkBoxSummarize.CheckedChanged += checkBoxSummarize_CheckedChanged;
+
 			BuildTargetWindowTitleList();
 
 			textBoxWindowTitle.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
@@ -96,6 +101,7 @@ namespace Wabbus
 					Program._settings.TargetWindowTitle = selectedText;
 					textBoxWindowTitle.Text = selectedText;
 					BuildTargetWindowTitleList();
+					Program._settings.Save();
 				}
 			};
 
@@ -108,6 +114,7 @@ namespace Wabbus
 						Program._settings.TargetWindowTitle = textBoxWindowTitle.Text;
 						e.SuppressKeyPress = true;
 						BuildTargetWindowTitleList();
+						Program._settings.Save();
 					}
 					else
 						textBoxWindowTitle.Text = Program._settings.TargetWindowTitle;
@@ -120,6 +127,7 @@ namespace Wabbus
 				{
 					Program._settings.TargetWindowTitle = textBoxWindowTitle.Text;
 					BuildTargetWindowTitleList();
+					Program._settings.Save();
 				}
 				else
 					textBoxWindowTitle.Text = Program._settings.TargetWindowTitle;
@@ -142,12 +150,14 @@ namespace Wabbus
 
 			ColName.DataPropertyName = nameof(PluginSettingsRow.Name);
 
+			ColReload.Text = "↻";
 			ColReload.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-			ColReload.DefaultCellStyle.Padding = new Padding(4);
+			ColReload.DefaultCellStyle.Padding = new Padding(2);
 			ColReload.UseColumnTextForButtonValue = true;
 
+			ColEdit.Text = "✏";
 			ColEdit.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-			ColEdit.DefaultCellStyle.Padding = new Padding(4);
+			ColEdit.DefaultCellStyle.Padding = new Padding(2);
 			ColEdit.UseColumnTextForButtonValue = true;
 
 			listPlugins.CellClick += ListPlugins_CellClick;
@@ -179,20 +189,20 @@ namespace Wabbus
 			switch (e.ColumnIndex)
 			{
 				case (int)ListPluginCellIndex.Enabled:
-				{
-					var row = _pluginRows[e.RowIndex];
-					int pi = Program._settings.PluginIndex(row.Source);
+					{
+						var row = _pluginRows[e.RowIndex];
+						int pi = Program._settings.PluginIndex(row.Source);
 
-					if (pi < 0)
+						if (pi < 0)
+							break;
+
+						bool currentlyEnabled = Program._settings.PluginEnabled(pi);
+						Program._settings.EnablePlugin(pi, !currentlyEnabled);
+						Program._settings.Save();
+
+						listPlugins.Refresh();
 						break;
-
-					bool currentlyEnabled = Program._settings.PluginEnabled(pi);
-					Program._settings.EnablePlugin(pi, !currentlyEnabled);
-					Program._settings.Save();
-
-					listPlugins.Refresh();
-					break;
-				}
+					}
 
 				case (int)ListPluginCellIndex.Reload:
 					Program._pluginManager.ReloadPlugin(_pluginRows[e.RowIndex].Source);
@@ -214,8 +224,20 @@ namespace Wabbus
 			if ((e.RowIndex < 0) || (e.RowIndex >= listPlugins.Rows.Count))
 				return;
 
-			if (e.ColumnIndex == (int)ListPluginCellIndex.Path)
-				e.ToolTipText = _pluginRows[e.RowIndex].Source;
+			switch ((ListPluginCellIndex)e.ColumnIndex)
+			{
+				case ListPluginCellIndex.Path:
+					e.ToolTipText = _pluginRows[e.RowIndex].Source;
+					break;
+
+				case ListPluginCellIndex.Reload:
+					e.ToolTipText = "Reload plugin";
+					break;
+
+				case ListPluginCellIndex.Edit:
+					e.ToolTipText = "Edit plugin source";
+					break;
+			}
 		}
 
 		private void ListPlugins_CellClick(object? sender, DataGridViewCellEventArgs e)
@@ -235,14 +257,7 @@ namespace Wabbus
 		private void checkBoxSTT_CheckedChanged(object sender, EventArgs e)
 		{
 			panelSTT.Enabled = checkBoxSTT.Checked;
-		}
-
-		private void buttonApply_Click(object sender, EventArgs e)
-		{
-			Program._settings.TargetWindowTitle = textBoxWindowTitle.Text;
 			Program._settings.EnableTextToSpeech = checkBoxSTT.Checked;
-			Program._settings.LanguageModel = textBoxSTTModel.Text;
-
 			Program._settings.Save();
 		}
 
@@ -310,6 +325,25 @@ namespace Wabbus
 		{
 			PluginWizardDlg dlg = new();
 			dlg.Show();
+		}
+
+		private void checkBoxSummarize_CheckedChanged(object? sender, EventArgs e)
+		{
+			if (checkBoxSummarize.Checked)
+			{
+				// if the user checked the box, we need to make sure the feature is available...
+				if (!Program.EnsureSummarizationComponentsArePresent())
+					checkBoxSummarize.Checked = false;
+			}
+
+			Program._settings.EnableSummarization = checkBoxSummarize.Checked;
+			Program._settings.Save();
+		}
+
+		private void textBoxSTTModel_TextChanged(object sender, EventArgs e)
+		{
+			Program._settings.LanguageModel = textBoxSTTModel.Text;
+			Program._settings.Save();
 		}
 	}
 }

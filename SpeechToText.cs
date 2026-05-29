@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
@@ -11,6 +12,88 @@ namespace Wabbus
 {
 	namespace SpeechToText
 	{
+		public static class Summarizer
+		{
+			public static string CleanInput(string input)
+			{
+				if (string.IsNullOrWhiteSpace(input))
+					return string.Empty;
+
+				// Normalize line endings
+				input = input.Replace("\r\n", "\n")
+							 .Replace('\r', '\n');
+
+				// Split into lines, trim, remove empties
+				var lines = input
+					.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+					.Select(line => line.Trim())
+					.Where(line => !string.IsNullOrWhiteSpace(line));
+
+				return string.Join(" ", lines);
+			}
+
+			public static async Task<string> TrySummarizeAsync(string txtPath)
+			{
+				if (string.IsNullOrWhiteSpace(txtPath) || !File.Exists(txtPath))
+					return "";
+
+				string text = await File.ReadAllTextAsync(txtPath, Encoding.UTF8).ConfigureAwait(false);
+				string cleaned_text = CleanInput(text);
+
+				try
+				{
+					string sumPath = Path.ChangeExtension(txtPath, string.Empty) + "_summary.txt";
+
+					var psi = new ProcessStartInfo
+					{
+						FileName = "cmd.exe",
+						UseShellExecute = false,
+						RedirectStandardOutput = true,
+						RedirectStandardError = true,
+						CreateNoWindow = true
+					};
+
+					psi.ArgumentList.Add("/c");
+					psi.ArgumentList.Add("llama-cli");
+					psi.ArgumentList.Add("-m");
+					psi.ArgumentList.Add(Program._settings.SummarizationModel);
+					psi.ArgumentList.Add("-sys");
+					psi.ArgumentList.Add("Rewrite inputs as compressed, concise, factual phrases. Output only the rewritten text; no commentary or explanations.");
+					psi.ArgumentList.Add("--simple-io");
+					psi.ArgumentList.Add("--no-display-prompt");
+					psi.ArgumentList.Add("--log-disable");
+					psi.ArgumentList.Add("--no-perf");
+					psi.ArgumentList.Add("--single-turn");
+					psi.ArgumentList.Add("--no-warmup");
+					psi.ArgumentList.Add("-p");
+					psi.ArgumentList.Add(cleaned_text);
+
+					using var process = Process.Start(psi)!;
+					var error = await process.StandardError.ReadToEndAsync();
+					var output = await process.StandardOutput.ReadToEndAsync();
+					await process.WaitForExitAsync();
+
+					int lastQuote = output.LastIndexOf("[");
+					if (lastQuote == -1)
+						return cleaned_text;
+					lastQuote--;
+
+					int prevQuote = output.LastIndexOf(cleaned_text, lastQuote - 1);
+					if (prevQuote == -1)
+						return cleaned_text;
+					prevQuote += cleaned_text.Length + 1;
+
+					string summary = output.Substring(prevQuote + 1, lastQuote - prevQuote - 1).Trim();
+					await File.WriteAllTextAsync(sumPath, summary);
+
+					return summary;
+				}
+				catch
+				{
+					return cleaned_text;
+				}
+			}
+		}
 
 		public static class Whisper
 		{

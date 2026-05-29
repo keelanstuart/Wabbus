@@ -40,6 +40,13 @@ namespace Wabbus
 
 		public string LanguageModel { get; set; } = "ggml-small-q8_0.bin";
 
+		public bool EnableSummarization { get; set; } = false;
+
+		public string SummarizationModel => Path.Combine(
+			Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+			"Wabbus",
+			"Phi-3-mini-4k-instruct-q4.gguf");
+
 		private string _outputRoot = Path.Combine(
 			Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
 			"Wabbus");
@@ -200,6 +207,10 @@ namespace Wabbus
 					if (s != null)
 					{
 						s.Normalize();
+
+						// make sure that summarization is available before enabling it
+						s.EnableSummarization &= Program.EnsureSummarizationComponentsArePresent();
+
 						return s;
 					}
 				}
@@ -229,6 +240,11 @@ namespace Wabbus
 		public string DatabasePath()
 		{
 			return Path.Combine(OutputRoot, "wabbus.reports");
+		}
+
+		public string LockedDatabasePath()
+		{
+			return Path.Combine(OutputRoot, $"wabbus_lockedby_{Environment.UserDomainName}_{Environment.UserName}.reports");
 		}
 
 		private void Normalize()

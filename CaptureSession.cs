@@ -83,6 +83,12 @@ namespace Wabbus
 
 		private static string[] ExtList = { ".png", ".mp4", ".wav", ".txt" };
 
+		public int DurationInSeconds()
+		{
+			TimeSpan elapsed = DateTime.UtcNow.Subtract(_time);
+			return (int)elapsed.TotalSeconds;
+		}
+
 		public CaptureSession(string dbpath, AudioMode audio_mode, VideoMode video_mode)
 		{
 			_dbpath = dbpath;
@@ -253,6 +259,9 @@ namespace Wabbus
 		public async Task CreateReportAsync()
 		{
 			string transcript = await SpeechToText.Whisper.TryTranscribeAsync(GetMediaPath(WabbusMedia.Audio), GetMediaPath(WabbusMedia.Transcript));
+
+			if (Program._settings.EnableSummarization)
+				transcript = await SpeechToText.Summarizer.TrySummarizeAsync(GetMediaPath(WabbusMedia.Transcript));
 
 			string dbdir = Path.GetDirectoryName(_dbpath) ?? "";
 

@@ -16,6 +16,8 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+	  <None Remove="ReportBrowser.cs.toolstrip" />
+	  <None Remove="ReportBrowser.Designer.cs.toolstrip" />
 	  <None Remove="Wabbus.ico" />
 	</ItemGroup>
 

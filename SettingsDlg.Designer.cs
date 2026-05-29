@@ -33,11 +33,11 @@
 			textBoxWindowTitle = new ComboBox();
 			checkBoxSTT = new CheckBox();
 			panelSTT = new Panel();
+			checkBoxSummarize = new CheckBox();
 			buttonBrowseSTTModel = new Button();
 			textBoxSTTModel = new TextBox();
 			label2 = new Label();
 			buttonClose = new Button();
-			buttonApply = new Button();
 			label3 = new Label();
 			buttonPluginWizard = new Button();
 			buttonAddPlugin = new Button();
@@ -75,7 +75,7 @@
 			checkBoxSTT.AutoSize = true;
 			checkBoxSTT.Checked = true;
 			checkBoxSTT.CheckState = CheckState.Checked;
-			checkBoxSTT.Location = new Point(34, 55);
+			checkBoxSTT.Location = new Point(34, 56);
 			checkBoxSTT.Name = "checkBoxSTT";
 			checkBoxSTT.Padding = new Padding(5, 0, 0, 0);
 			checkBoxSTT.Size = new Size(108, 19);
@@ -88,18 +88,29 @@
 			// 
 			panelSTT.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 			panelSTT.BorderStyle = BorderStyle.FixedSingle;
+			panelSTT.Controls.Add(checkBoxSummarize);
 			panelSTT.Controls.Add(buttonBrowseSTTModel);
 			panelSTT.Controls.Add(textBoxSTTModel);
 			panelSTT.Controls.Add(label2);
-			panelSTT.Location = new Point(11, 62);
+			panelSTT.Location = new Point(11, 63);
 			panelSTT.Name = "panelSTT";
-			panelSTT.Size = new Size(488, 68);
+			panelSTT.Size = new Size(488, 103);
 			panelSTT.TabIndex = 10;
+			// 
+			// checkBoxSummarize
+			// 
+			checkBoxSummarize.AutoSize = true;
+			checkBoxSummarize.Location = new Point(16, 61);
+			checkBoxSummarize.Name = "checkBoxSummarize";
+			checkBoxSummarize.Size = new Size(356, 19);
+			checkBoxSummarize.TabIndex = 6;
+			checkBoxSummarize.Text = "Summarize Transcriptions (May Require Substantial Download)";
+			checkBoxSummarize.UseVisualStyleBackColor = true;
 			// 
 			// buttonBrowseSTTModel
 			// 
 			buttonBrowseSTTModel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-			buttonBrowseSTTModel.Location = new Point(408, 21);
+			buttonBrowseSTTModel.Location = new Point(408, 22);
 			buttonBrowseSTTModel.Name = "buttonBrowseSTTModel";
 			buttonBrowseSTTModel.Size = new Size(62, 25);
 			buttonBrowseSTTModel.TabIndex = 5;
@@ -109,15 +120,16 @@
 			// textBoxSTTModel
 			// 
 			textBoxSTTModel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-			textBoxSTTModel.Location = new Point(104, 22);
+			textBoxSTTModel.Location = new Point(104, 23);
 			textBoxSTTModel.Name = "textBoxSTTModel";
 			textBoxSTTModel.Size = new Size(298, 23);
 			textBoxSTTModel.TabIndex = 4;
+			textBoxSTTModel.TextChanged += textBoxSTTModel_TextChanged;
 			// 
 			// label2
 			// 
 			label2.AutoSize = true;
-			label2.Location = new Point(16, 25);
+			label2.Location = new Point(16, 26);
 			label2.Name = "label2";
 			label2.Size = new Size(82, 15);
 			label2.TabIndex = 100;
@@ -126,29 +138,18 @@
 			// buttonClose
 			// 
 			buttonClose.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-			buttonClose.Location = new Point(344, 326);
+			buttonClose.Location = new Point(425, 388);
 			buttonClose.Name = "buttonClose";
 			buttonClose.Size = new Size(75, 23);
-			buttonClose.TabIndex = 6;
+			buttonClose.TabIndex = 11;
 			buttonClose.Text = "Close";
 			buttonClose.UseVisualStyleBackColor = true;
 			buttonClose.Click += buttonClose_Click;
 			// 
-			// buttonApply
-			// 
-			buttonApply.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-			buttonApply.Location = new Point(425, 326);
-			buttonApply.Name = "buttonApply";
-			buttonApply.Size = new Size(75, 23);
-			buttonApply.TabIndex = 1;
-			buttonApply.Text = "Apply";
-			buttonApply.UseVisualStyleBackColor = true;
-			buttonApply.Click += buttonApply_Click;
-			// 
 			// label3
 			// 
 			label3.AutoSize = true;
-			label3.Location = new Point(11, 160);
+			label3.Location = new Point(11, 198);
 			label3.Name = "label3";
 			label3.Size = new Size(46, 15);
 			label3.TabIndex = 102;
@@ -159,10 +160,10 @@
 			buttonPluginWizard.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 			buttonPluginWizard.Font = new Font("Segoe UI Emoji", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
 			buttonPluginWizard.ForeColor = Color.RoyalBlue;
-			buttonPluginWizard.Location = new Point(355, 151);
+			buttonPluginWizard.Location = new Point(355, 189);
 			buttonPluginWizard.Name = "buttonPluginWizard";
 			buttonPluginWizard.Size = new Size(145, 28);
-			buttonPluginWizard.TabIndex = 103;
+			buttonPluginWizard.TabIndex = 9;
 			buttonPluginWizard.Text = "\U0001f9d9‍♂️ Plugin Wizard";
 			buttonPluginWizard.UseVisualStyleBackColor = true;
 			buttonPluginWizard.Click += buttonPluginWizard_Click;
@@ -172,10 +173,10 @@
 			buttonAddPlugin.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 			buttonAddPlugin.Font = new Font("Segoe UI Emoji", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
 			buttonAddPlugin.ForeColor = Color.ForestGreen;
-			buttonAddPlugin.Location = new Point(285, 151);
+			buttonAddPlugin.Location = new Point(285, 189);
 			buttonAddPlugin.Name = "buttonAddPlugin";
 			buttonAddPlugin.Size = new Size(29, 26);
-			buttonAddPlugin.TabIndex = 105;
+			buttonAddPlugin.TabIndex = 7;
 			buttonAddPlugin.Text = "➕";
 			buttonAddPlugin.UseVisualStyleBackColor = true;
 			buttonAddPlugin.Click += buttonAddPlugin_Click;
@@ -185,10 +186,10 @@
 			buttonRemovePlugin.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 			buttonRemovePlugin.Font = new Font("Segoe UI Emoji", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
 			buttonRemovePlugin.ForeColor = Color.DarkRed;
-			buttonRemovePlugin.Location = new Point(320, 151);
+			buttonRemovePlugin.Location = new Point(320, 189);
 			buttonRemovePlugin.Name = "buttonRemovePlugin";
 			buttonRemovePlugin.Size = new Size(29, 26);
-			buttonRemovePlugin.TabIndex = 106;
+			buttonRemovePlugin.TabIndex = 8;
 			buttonRemovePlugin.Text = "➖";
 			buttonRemovePlugin.UseVisualStyleBackColor = true;
 			buttonRemovePlugin.Click += buttonRemovePlugin_Click;
@@ -207,15 +208,15 @@
 			listPlugins.Columns.AddRange(new DataGridViewColumn[] { ColEnabled, ColLoaded, ColSource, ColName, ColReload, ColEdit });
 			listPlugins.EditMode = DataGridViewEditMode.EditOnEnter;
 			listPlugins.GridColor = SystemColors.ControlLight;
-			listPlugins.Location = new Point(12, 183);
+			listPlugins.Location = new Point(12, 223);
 			listPlugins.Name = "listPlugins";
 			listPlugins.RowHeadersVisible = false;
 			listPlugins.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
 			listPlugins.ShowCellErrors = false;
 			listPlugins.ShowEditingIcon = false;
 			listPlugins.ShowRowErrors = false;
-			listPlugins.Size = new Size(487, 126);
-			listPlugins.TabIndex = 108;
+			listPlugins.Size = new Size(487, 147);
+			listPlugins.TabIndex = 10;
 			// 
 			// ColEnabled
 			// 
@@ -281,13 +282,12 @@
 			// 
 			AutoScaleDimensions = new SizeF(7F, 15F);
 			AutoScaleMode = AutoScaleMode.Font;
-			ClientSize = new Size(511, 359);
+			ClientSize = new Size(511, 420);
 			Controls.Add(listPlugins);
 			Controls.Add(buttonRemovePlugin);
 			Controls.Add(buttonAddPlugin);
 			Controls.Add(buttonPluginWizard);
 			Controls.Add(label3);
-			Controls.Add(buttonApply);
 			Controls.Add(buttonClose);
 			Controls.Add(checkBoxSTT);
 			Controls.Add(panelSTT);
@@ -316,7 +316,6 @@
 		private TextBox textBoxSTTModel;
 		private Label label2;
 		private Button buttonClose;
-		private Button buttonApply;
 		private Label label3;
 		private Button buttonPluginWizard;
 		private Button buttonAddPlugin;
@@ -328,5 +327,6 @@
 		private DataGridViewTextBoxColumn ColName;
 		private DataGridViewButtonColumn ColReload;
 		private DataGridViewButtonColumn ColEdit;
+		private CheckBox checkBoxSummarize;
 	}
 }

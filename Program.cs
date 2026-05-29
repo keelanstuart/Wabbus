@@ -66,5 +66,47 @@ namespace Wabbus
 
 			Application.Run(splash);
 		}
+
+		public static bool EnsureSummarizationComponentsArePresent()
+		{
+			// summarization is only available if:
+			//  - llama.cpp is installed
+			//  - the phi-3 instructional model is present
+			// so check those... install if they're not there (and the user says it's ok)
+
+			Application.UseWaitCursor = true;
+
+			bool llama_present = Helper.IsWingetPackageInstalled("ggml.llamacpp");
+			bool phi3_present = File.Exists(Program._settings.SummarizationModel);
+
+			if (!llama_present || !phi3_present)
+			{
+				if (MessageBox.Show(
+					"Summarization requires llama.cpp and the phi-3 instructional LLM model. Install missing components now?",
+					"Wabbus Summarization Requirements", MessageBoxButtons.YesNo) == DialogResult.No)
+				{
+					return false;
+				}
+
+				if (!llama_present)
+					Helper.RunProcessAndWait("winget", "install llama.cpp");
+
+				if (!llama_present)
+					Helper.RunProcessAndWait("curl",
+						$"-L -o \"{Program._settings.SummarizationModel}\" " +
+						"https://huggingface.co/microsoft/Phi-3-mini-4k-instruct-gguf/resolve/main/Phi-3-mini-4k-instruct-q4.gguf?download=true");
+
+				llama_present = Helper.IsWingetPackageInstalled("ggml.llamacpp");
+				phi3_present = File.Exists("Phi-3-mini-4k-instruct-q4.gguf");
+				if (!llama_present || !phi3_present)
+				{
+					MessageBox.Show("Llama.cpp + Phi-3 install failed!", "Wabbus Summarization Issue", MessageBoxButtons.OK);
+					return false;
+				}
+			}
+
+			Application.UseWaitCursor = false;
+			return true;
+		}
 	}
 }
