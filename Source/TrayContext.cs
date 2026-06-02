@@ -40,6 +40,9 @@ namespace Wabbus
 		{
 			Db.Init(Program._settings.DatabasePath());
 
+			if (Program._settings.SettingsVisible)
+				OpenSettingsDialog();
+
 			_reportBrowser = new ReportBrowser(onUserClose: () =>
 			{
 				// Called when user clicks X on the browser. Minimize is handled by
@@ -104,10 +107,10 @@ namespace Wabbus
 
 			var settings = new ToolStripMenuItem("Settings...", null, (_, __) =>
 			{
-				if (_settingsDlg == null)
-					_settingsDlg = new SettingsDlg(this);
-				_settingsDlg.Show();
-				_settingsDlg.BringToFront();
+				OpenSettingsDialog();
+
+				Program._settings.SettingsVisible = true;
+				Program._settings.Save();
 			});
 
 			_miSetOutputFolder = new ToolStripMenuItem("Output folder", null);
@@ -193,10 +196,22 @@ namespace Wabbus
 				_aboutDlg = null;
 		}
 
+		public void OpenSettingsDialog()
+		{
+			if (_settingsDlg == null)
+				_settingsDlg = new SettingsDlg(this);
+
+			_settingsDlg.Show();
+			_settingsDlg.BringToFront();
+		}
+
 		public void CloseSettingsDialog()
 		{
 			if (_settingsDlg != null)
 				_settingsDlg = null;
+
+			Program._settings.SettingsVisible = false;
+			Program._settings.Save();
 		}
 
 		private void OpenOutputFolder()

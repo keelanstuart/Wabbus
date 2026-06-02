@@ -1,0 +1,57 @@
+<sfxpackager>
+
+<settings2>
+
+<powerprops:property_set>
+<powerprops:property id="ADCH" type="BOOLEAN">yes</powerprops:property>
+<powerprops:property id="ADMN" type="BOOLEAN">no</powerprops:property>
+<powerprops:property id="BOOT" type="BOOLEAN">no</powerprops:property>
+<powerprops:property id="CBSZ" type="ENUM">Default,Smallest,Smaller,Small,Normal,Large,Larger,Largest:0</powerprops:property>
+<powerprops:property id="CPTN" type="STRING">Wabbus Setup</powerprops:property>
+<powerprops:property id="DDST" type="STRING">%ProgramFiles%\Wabbus</powerprops:property>
+<powerprops:property id="ENEX" type="BOOLEAN">no</powerprops:property>
+<powerprops:property id="ICON" type="STRING">..\Wabbus.ico</powerprops:property>
+<powerprops:property id="IMAG" type="STRING">Installer.bmp</powerprops:property>
+<powerprops:property id="LICM" type="STRING">LICENSE</powerprops:property>
+<powerprops:property id="LNCH" type="STRING">Wabbus.exe</powerprops:property>
+<powerprops:property id="MXSZ" type="INT">-1</powerprops:property>
+<powerprops:property id="OFSF" type="ENUM">None,Build Date,Version:1</powerprops:property>
+<powerprops:property id="OPMD" type="ENUM">Self-Extracting Executable,Executable With External Data:0</powerprops:property>
+<powerprops:property id="OUTP" type="STRING">..\INSTALL_PACKAGES\Wabbus_Setup.exe</powerprops:property>
+<powerprops:property id="VCPY" type="STRING">Wabbus, Copyright © 2026, Keelan Stuart</powerprops:property>
+<powerprops:property id="VDSC" type="STRING"></powerprops:property>
+<powerprops:property id="VERS" type="STRING"></powerprops:property>
+<powerprops:property id="VPRD" type="STRING">Wabbus</powerprops:property>
+<powerprops:property id="WLCM" type="STRING">Welcome.html</powerprops:property>
+</powerprops:property_set>
+
+</settings2>
+
+<files2>
+
+<file2>
+
+<powerprops:property_set>
+<powerprops:property id="DSTP" type="STRING">\</powerprops:property>
+<powerprops:property id="EXCL" type="STRING"></powerprops:property>
+<powerprops:property id="NAME" type="STRING">*</powerprops:property>
+<powerprops:property id="PRES" type="STRING"></powerprops:property>
+<powerprops:property id="SNPT" type="STRING"></powerprops:property>
+<powerprops:property id="SRCP" type="STRING">..\bin\Release\net10.0-windows7.0</powerprops:property>
+</powerprops:property_set>
+
+</file2>
+
+</files2>
+
+<scripts>
+
+<script type="initialize">SetProperty(&quot;Create Desktop Shortcut&quot;, &quot;bool&quot;, &quot;yesno&quot;, 1);SetProperty(&quot;Restore Default Settings&quot;, &quot;bool&quot;, &quot;yesno&quot;, 0);</script>
+
+<script type="preinstall">ShowLicenseAcceptanceDlg();</script>
+
+<script type="postinstall">if (INSTALLOK == 1){	CreateShortcut(&quot;%APPDATA%/Microsoft/Windows/Start Menu/Programs/Wabbus/Wabbus.lnk&quot;, BASEPATH + &quot;\\Wabbus.exe&quot;, &quot;&quot;, BASEPATH, &quot;Wabbus&quot;, 1, BASEPATH + &quot;\\Wabbus.exe&quot;, 0);	Echo(&quot;Created Start Menu shortcuts.\n&quot;);	if (GetProperty(&quot;Create Desktop Shortcut&quot;) == 1)	{		CreateShortcut(&quot;%HOMEPATH%/Desktop/Wabbus.lnk&quot;, BASEPATH + &quot;\\Wabbus.exe&quot;, &quot;&quot;, BASEPATH, &quot;Wabbus&quot;, 1, BASEPATH + &quot;\\Wabbus.exe&quot;, 0);		Echo(&quot;Created Desktop shortcut.\n&quot;);	}	if (GetProperty(&quot;Restore Default Settings&quot;) == 1)	{		DeleteFile(&quot;%APPDATA%/Wabbus/settings.json&quot;);		Echo(&quot;Settings reset.\n&quot;);	}}</script>
+
+</scripts>
+
+</sfxpackager>

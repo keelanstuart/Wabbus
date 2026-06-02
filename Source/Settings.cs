@@ -196,6 +196,10 @@ namespace Wabbus
 			"Wabbus",
 			"wabbus.settings");
 
+		public bool SettingsVisible { get; set; } = true;
+
+		public bool _first_run = false;
+
 		public static Settings LoadOrCreate()
 		{
 			try
@@ -222,6 +226,8 @@ namespace Wabbus
 			var created = new Settings();
 			created.Normalize();
 			created.Save();
+			created._first_run = true;
+
 			return created;
 		}
 

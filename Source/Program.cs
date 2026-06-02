@@ -40,6 +40,11 @@ namespace Wabbus
 
 			EnsureFFMPEGIsPresent();
 			_settings = Settings.LoadOrCreate();
+			if (_settings._first_run)
+			{
+				_settings.SettingsVisible = true;
+				MessageBox.Show("Welcome to Wabbus, a whole new way to frictionlessly capture context, helping you test more efficiently!\n\rI'll open the settings dialog for you... try changing the Target Window Title.");
+			}
 
 			TrayContext.SetConsoleVisible(_settings.ConsoleVisible);
 
