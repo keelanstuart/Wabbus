@@ -14,6 +14,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO.Packaging;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -34,6 +36,9 @@ namespace Wabbus
 		[STAThread]
 		static void Main()
 		{
+			if (!EnsureWingetIsPresent())
+				return;
+
 			if (!CaptureSession.InitializeSystem())
 			{
 				MessageBox.Show(
@@ -87,8 +92,51 @@ namespace Wabbus
 			Application.Run(splash);
 		}
 
+		public static bool EnsureWingetIsPresent()
+		{
+			bool winget_present = true;
+
+			Application.UseWaitCursor = true;
+
+			try
+			{
+				Process.Start("winget", "--version");
+				// winget exists
+			}
+			catch
+			{
+				// winget missing
+				winget_present = false;
+			}
+
+			if (!winget_present)
+			{
+				if (MessageBox.Show(
+					"Wabbus relies on WinGet to install dependencies.\r\nYou will need to install it yourself.\r\n\r\n" +
+					"Would you like to go to https://learn.microsoft.com/en-us/windows/package-manager/winget/?\r\n\r\nWabbus will close, either way.",
+					"WinGet Missing", MessageBoxButtons.YesNo) == DialogResult.Yes)
+				{
+					using var p = new Process();
+
+					p.StartInfo = new ProcessStartInfo
+					{
+						FileName = "https://learn.microsoft.com/en-us/windows/package-manager/winget/",
+						UseShellExecute = true
+					};
+
+					p.Start();
+				}
+			}
+
+			Application.UseWaitCursor = false;
+
+			return winget_present;
+		}
+
 		public static bool EnsureFFMPEGIsPresent()
 		{
+			bool ret = false;
+
 			Application.UseWaitCursor = true;
 
 			bool ffmpeg_present = Helper.IsWingetPackageInstalled("Gyan.FFmpeg");
@@ -97,23 +145,19 @@ namespace Wabbus
 			{
 				if (MessageBox.Show(
 					"Video capture requires ffmpeg. Install missing component now?",
-					"Wabbus Video Capture Requirement", MessageBoxButtons.YesNo) == DialogResult.No)
+					"Wabbus Video Capture Requirement", MessageBoxButtons.YesNo) == DialogResult.Yes)
 				{
-					return false;
-				}
+					if (!ffmpeg_present)
+						Helper.RunProcessAndWait("winget", "install ffmpeg");
 
-				if (!ffmpeg_present)
-					Helper.RunProcessAndWait("winget", "install ffmpeg");
-
-				ffmpeg_present = Helper.IsWingetPackageInstalled("ggml.ffmpegcpp");
-				if (!ffmpeg_present)
-				{
-					MessageBox.Show("FFMPEG install failed!", "Wabbus Video Capture Issue", MessageBoxButtons.OK);
-					return false;
+					ret = Helper.IsWingetPackageInstalled("ggml.ffmpegcpp");
+					if (!ret)
+						MessageBox.Show("FFMPEG install failed!", "Wabbus Video Capture Issue", MessageBoxButtons.OK);
 				}
 			}
 
 			Application.UseWaitCursor = false;
+
 			return true;
 		}
 
@@ -124,6 +168,8 @@ namespace Wabbus
 			//  - the phi-3 instructional model is present
 			// so check those... install if they're not there (and the user says it's ok)
 
+			bool ret = false;
+
 			Application.UseWaitCursor = true;
 
 			bool llama_present = Helper.IsWingetPackageInstalled("ggml.llamacpp");
@@ -133,30 +179,28 @@ namespace Wabbus
 			{
 				if (MessageBox.Show(
 					"Summarization requires llama.cpp and the phi-3 instructional LLM model. Install missing components now?",
-					"Wabbus Summarization Requirements", MessageBoxButtons.YesNo) == DialogResult.No)
+					"Wabbus Summarization Requirements", MessageBoxButtons.YesNo) == DialogResult.Yes)
 				{
-					return false;
-				}
+					if (!llama_present)
+						Helper.RunProcessAndWait("winget", "install llama.cpp");
 
-				if (!llama_present)
-					Helper.RunProcessAndWait("winget", "install llama.cpp");
+					if (!phi3_present)
+						Helper.RunProcessAndWait("curl",
+							$"-L -o \"{Program._settings.SummarizationModel}\" " +
+							"https://huggingface.co/microsoft/Phi-3-mini-4k-instruct-gguf/resolve/main/Phi-3-mini-4k-instruct-q4.gguf?download=true");
 
-				if (!phi3_present)
-					Helper.RunProcessAndWait("curl",
-						$"-L -o \"{Program._settings.SummarizationModel}\" " +
-						"https://huggingface.co/microsoft/Phi-3-mini-4k-instruct-gguf/resolve/main/Phi-3-mini-4k-instruct-q4.gguf?download=true");
+					llama_present = Helper.IsWingetPackageInstalled("ggml.llamacpp");
+					phi3_present = File.Exists("Phi-3-mini-4k-instruct-q4.gguf");
 
-				llama_present = Helper.IsWingetPackageInstalled("ggml.llamacpp");
-				phi3_present = File.Exists("Phi-3-mini-4k-instruct-q4.gguf");
-				if (!llama_present || !phi3_present)
-				{
-					MessageBox.Show("Llama.cpp + Phi-3 install failed!", "Wabbus Summarization Issue", MessageBoxButtons.OK);
-					return false;
+					ret = llama_present && phi3_present;
+					if (!ret)
+						MessageBox.Show("Llama.cpp + Phi-3 install failed!", "Wabbus Summarization Issue", MessageBoxButtons.OK);
 				}
 			}
 
 			Application.UseWaitCursor = false;
-			return true;
+
+			return ret;
 		}
 	}
 }
