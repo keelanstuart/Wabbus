@@ -1,3 +1,17 @@
+/*
+ * Wabbus Source File
+ *
+ * Copyright © 2026 Keelan Stuart
+ *
+ * This Source Code Form is subject to the terms of the
+ * Mozilla Public License, v. 2.0. If a copy of the MPL
+ * was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/
+ *
+ * The Wabbus name, logo, artwork, and branding are
+ * Copyright © 2026 Keelan Stuart. All rights reserved.
+ */
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,7 +22,7 @@ namespace Wabbus
 
 	public sealed class Settings
 	{
-		private string _targetWindowTitle = "";
+		private string _targetWindowTitle = "Wabbus Settings";
 
 		public List<string> TargetWindowTitleHistory { get; set; } = new List<string>();
 
@@ -17,22 +31,32 @@ namespace Wabbus
 			get => _targetWindowTitle;
 			set
 			{
-				// Maintain history
-				if (TargetWindowTitleHistory == null)
-					TargetWindowTitleHistory = new List<string>();
+				// if we're settings the target window title, clean it up and add it to
+				// the history if it's not already there...
 
+				var newTitle = value?.Trim() ?? "";
+
+				if (string.Equals(_targetWindowTitle, newTitle, StringComparison.OrdinalIgnoreCase))
+					return;
+
+				TargetWindowTitleHistory ??= new List<string>();
+
+				var oldTitle = _targetWindowTitle?.Trim() ?? "";
+
+				// eliminate dupes
 				TargetWindowTitleHistory.RemoveAll(p =>
-					string.Equals(p, value, StringComparison.OrdinalIgnoreCase));
+					string.Equals(p, oldTitle, StringComparison.OrdinalIgnoreCase));
 
-				if (!string.IsNullOrEmpty(_targetWindowTitle))
-					TargetWindowTitleHistory.Insert(0, _targetWindowTitle);
+				// insert at the top
+				if (!string.IsNullOrWhiteSpace(oldTitle))
+					TargetWindowTitleHistory.Insert(0, oldTitle);
 
-				// history cap
+				// only keep 10
 				const int MaxHistory = 10;
 				if (TargetWindowTitleHistory.Count > MaxHistory)
 					TargetWindowTitleHistory.RemoveRange(MaxHistory, TargetWindowTitleHistory.Count - MaxHistory);
 
-				_targetWindowTitle = value;
+				_targetWindowTitle = newTitle;
 			}
 		}
 

@@ -1,3 +1,16 @@
+/*
+ * Wabbus Source File
+ *
+ * Copyright © 2026 Keelan Stuart
+ *
+ * This Source Code Form is subject to the terms of the
+ * Mozilla Public License, v. 2.0. If a copy of the MPL
+ * was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/
+ *
+ * The Wabbus name, logo, artwork, and branding are
+ * Copyright © 2026 Keelan Stuart. All rights reserved.
+ */
 using System;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;

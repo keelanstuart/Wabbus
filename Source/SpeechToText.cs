@@ -1,3 +1,17 @@
+/*
+ * Wabbus Source File
+ *
+ * Copyright © 2026 Keelan Stuart
+ *
+ * This Source Code Form is subject to the terms of the
+ * Mozilla Public License, v. 2.0. If a copy of the MPL
+ * was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/
+ *
+ * The Wabbus name, logo, artwork, and branding are
+ * Copyright © 2026 Keelan Stuart. All rights reserved.
+ */
+
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -61,8 +75,9 @@ namespace Wabbus
 					psi.ArgumentList.Add("-sys");
 					psi.ArgumentList.Add(
 						"You rewrite prompts as more concise, but no less factual phrases. " +
-						"Remove filler and expletives, but retain concrete objects, concepts, and verbs. " +
-						"Output only the rewritten text; no commentary or explanations.");
+						"Remove filler and expletives, but retain important objects, concepts, and verbs. " +
+						"Output only the rewritten text; no commentary or explanations. " +
+						"If the prompt is already in a compact form, return it directly.");
 					psi.ArgumentList.Add("--simple-io");
 					psi.ArgumentList.Add("--no-display-prompt");
 					psi.ArgumentList.Add("--log-disable");

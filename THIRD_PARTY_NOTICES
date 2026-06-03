@@ -1,0 +1,86 @@
+Wabbus
+Copyright © 2026, Keelan Stuart
+
+The Wabbus source code is subject to the terms of the
+Mozilla Public License, v. 2.0.
+
+The Wabbus name, logo, artwork, and branding are
+Copyright © 2026 Keelan Stuart. All rights reserved.
+
+
+
+--------------------------------------------------
+whisper.cpp
+--------------------------------------------------
+
+whisper.cpp
+Copyright (c) Georgi Gerganov
+
+Licensed under the MIT License.
+
+Source:
+https://github.com/ggml-org/whisper.cpp
+
+The Whisper model file(s) originate(s) from OpenAI's Whisper
+project and are distributed under the terms applicable
+to those models.
+
+
+
+--------------------------------------------------
+GGML
+--------------------------------------------------
+
+GGML
+Copyright (c) Georgi Gerganov
+
+Licensed under the MIT License.
+
+Source:
+https://github.com/ggml-org/ggml
+
+
+
+--------------------------------------------------
+llama.cpp
+--------------------------------------------------
+
+llama.cpp
+Copyright (c) The llama.cpp contributors
+
+Licensed under the MIT License.
+
+Source:
+https://github.com/ggml-org/llama.cpp
+
+
+
+--------------------------------------------------
+Microsoft Phi-3
+--------------------------------------------------
+
+Phi-3 language model
+Copyright (c) Microsoft Corporation
+
+Licensed under the MIT License.
+
+Source:
+https://huggingface.co/microsoft/Phi-3-mini-4k-instruct
+
+
+
+--------------------------------------------------
+FFmpeg
+--------------------------------------------------
+
+Wabbus can utilize FFmpeg for media processing.
+
+FFmpeg is licensed under the LGPL or GPL depending
+on how it was built and distributed.
+
+Note: Wabbus relies on winget to retrieve FFmpeg and
+neither builds, distributes, or links against FFmpeg
+code.
+
+Source:
+https://ffmpeg.org
