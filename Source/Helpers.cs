@@ -405,7 +405,7 @@ internal static class Helper
 			p.StartInfo = new ProcessStartInfo
 			{
 				FileName = "winget",
-				Arguments = $"list --id \"{packageId}\"",
+				Arguments = $"list --id \"{packageId}\" --exact --accept-source-agreements",
 				UseShellExecute = false,
 				RedirectStandardOutput = true,
 				RedirectStandardError = true,
@@ -414,22 +414,20 @@ internal static class Helper
 
 			p.Start();
 
-			string output = p.StandardOutput.ReadToEnd();
-			string error = p.StandardError.ReadToEnd();
+			Task<string> outputTask = p.StandardOutput.ReadToEndAsync();
+			Task<string> errorTask = p.StandardError.ReadToEndAsync();
 
-			p.WaitForExit();
-
-			if (p.ExitCode != 0)
+			if (!p.WaitForExit(15000))
+			{
+				try { p.Kill(entireProcessTree: true); } catch { }
 				return false;
+			}
 
-			// winget says this when nothing matches
-			if (output.IndexOf("No installed package found", StringComparison.OrdinalIgnoreCase) >= 0)
-				return false;
+			string output = outputTask.Result;
+			string error = errorTask.Result;
 
-			// If the package id appears in the output, then it's probably installed
-			return output.IndexOf(
-				packageId,
-				StringComparison.OrdinalIgnoreCase) >= 0;
+			return p.ExitCode == 0 &&
+				   output.Contains(packageId, StringComparison.OrdinalIgnoreCase);
 		}
 		catch
 		{

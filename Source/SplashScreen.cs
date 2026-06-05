@@ -15,6 +15,7 @@
 using System.ComponentModel;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
+using static Wabbus.Program;
 
 namespace Wabbus;
 
@@ -32,6 +33,7 @@ public sealed class SplashScreen : Form
 	}
 
 	private Phase _phase = Phase.FadeIn;
+	private string _status = "";
 	private DateTime _holdStart;
 
 	[DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -41,10 +43,6 @@ public sealed class SplashScreen : Form
 	[DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
 	[Browsable(false)]
 	public double FadeStep { get; set; } = 0.08;
-
-	[DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-	[Browsable(false)]
-	public int HoldDurationMs { get; set; } = 1200;
 
 	[DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
 	[Browsable(false)]
@@ -74,6 +72,24 @@ public sealed class SplashScreen : Form
 		_timer.Tick += (_, _) => OnTimerTick();
 	}
 
+	private IReadOnlyList<StartupTask>? _tasks;
+	private CancellationToken _ct;
+
+	public static void ShowWhileDoing(IReadOnlyList<StartupTask> tasks, CancellationToken ct)
+	{
+		using var splash = new SplashScreen()
+		{
+			FadeIntervalMs = 25,
+			FadeStep = 0.08,
+			SplashImage = Properties.Resources.Image_Splash
+		};
+
+		splash._tasks = tasks;
+		splash._ct = ct;
+
+		Application.Run(splash);
+	}
+
 	protected override CreateParams CreateParams
 	{
 		get
@@ -84,7 +100,7 @@ public sealed class SplashScreen : Form
 		}
 	}
 
-	protected override void OnShown(EventArgs e)
+	protected override async void OnShown(EventArgs e)
 	{
 		base.OnShown(e);
 
@@ -95,6 +111,26 @@ public sealed class SplashScreen : Form
 		_timer.Start();
 
 		UpdateSplash();
+
+		BeginInvoke(new Action(async () =>
+		{
+			try
+			{
+				foreach (var task in _tasks ?? [])
+				{
+					_status = task.TaskName;
+
+					await task.RunAsync(_ct);
+				}
+
+				_phase = Phase.FadeOut;
+			}
+			catch (Exception ex)
+			{
+				MessageBox.Show(ex.Message, "Wabbus Startup Error");
+				Close();
+			}
+		}));
 	}
 
 	private void OnTimerTick()
@@ -112,10 +148,6 @@ public sealed class SplashScreen : Form
 				break;
 
 			case Phase.Hold:
-				if ((DateTime.Now - _holdStart).TotalMilliseconds >= HoldDurationMs)
-				{
-					_phase = Phase.FadeOut;
-				}
 				break;
 
 			case Phase.FadeOut:
@@ -138,8 +170,30 @@ public sealed class SplashScreen : Form
 		if (_bitmap == null || !IsHandleCreated)
 			return;
 
+		using Bitmap composed = new(_bitmap.Width, _bitmap.Height + 28, PixelFormat.Format32bppPArgb);
+
+		using (Graphics g = Graphics.FromImage(composed))
+		{
+			var rect = new Rectangle(20, composed.Height - 28, _bitmap.Width - 40, 28);
+
+			using var brush = new SolidBrush(Color.FromArgb(220, Color.Black));
+			g.FillRectangle(brush, rect);
+
+			TextRenderer.DrawText(
+				g,
+				_status,
+				new Font("Segoe UI", 10, FontStyle.Bold),
+				rect,
+				Color.White,
+				TextFormatFlags.HorizontalCenter |
+				TextFormatFlags.VerticalCenter |
+				TextFormatFlags.EndEllipsis);
+
+			g.DrawImage(_bitmap, 0, 0);
+		}
+
 		byte alpha = (byte)Math.Clamp(_alpha * 255.0, 0.0, 255.0);
-		SetLayeredBitmap(_bitmap, alpha);
+		SetLayeredBitmap(composed, alpha);
 	}
 
 	private static Bitmap To32BppPArgbBitmap(Image image)

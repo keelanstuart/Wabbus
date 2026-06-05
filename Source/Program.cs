@@ -22,6 +22,8 @@ using System.Windows.Forms;
 
 namespace Wabbus
 {
+	public sealed record StartupTask(string TaskName, Func<CancellationToken, Task> RunAsync);
+
 	internal static class Program
 	{
 		public static Settings _settings = new Settings();
@@ -36,8 +38,10 @@ namespace Wabbus
 		[STAThread]
 		static void Main()
 		{
-			if (!EnsureWingetIsPresent())
-				return;
+			ApplicationConfiguration.Initialize();
+			Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+			Application.EnableVisualStyles();
+			Application.SetCompatibleTextRenderingDefault(false);
 
 			if (!CaptureSession.InitializeSystem())
 			{
@@ -50,46 +54,61 @@ namespace Wabbus
 				return;
 			}
 
-			ApplicationConfiguration.Initialize();
-			Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
-			Application.EnableVisualStyles();
-			Application.SetCompatibleTextRenderingDefault(false);
+			CancellationTokenSource cts = new CancellationTokenSource();
 
-			ShowSplash();
+			var startupTimer = new Stopwatch();
+			var minimumSplashTime = TimeSpan.FromSeconds(3.0);
 
-			EnsureFFMPEGIsPresent();
-			_settings = Settings.LoadOrCreate();
-			if (_settings._first_run)
+			var startupTasks = new[]
 			{
+				new StartupTask("Starting Wabbus...", ct =>
+				{
+					startupTimer.Start();
+					return Task.CompletedTask;
+				}),
+
+				new StartupTask("Loading settings...", ct =>
+					Task.Run(() => Program._settings = Settings.LoadOrCreate(), ct)),
+
+				new StartupTask("Checking prerequisites...", ct =>
+					Task.Run(() => EnsureWingetIsPresent(), ct)),
+
+				new StartupTask("Checking optional components...", ct =>
+					Task.Run(() =>
+					{
+						EnsureFFMPEGIsPresent();
+						EnsureSummarizationComponentsArePresent();
+					}, ct)),
+
+				new StartupTask("Loading plugins...", ct =>
+					Task.Run(() =>
+					{
+						foreach (var plugin in _settings.Plugins)
+							if (plugin.Enabled)
+								_pluginManager.LoadPlugin(plugin.Path);
+					}, ct)),
+
+				new StartupTask("Initializing database...", ct =>
+					Task.Run(() => Db.Init(Program._settings.DatabasePath()), ct)),
+
+				new StartupTask("Reticulating splines...", async ct =>
+				{
+					var remaining = minimumSplashTime - startupTimer.Elapsed;
+					if (remaining > TimeSpan.Zero)
+						await Task.Delay(remaining, ct);
+				}),
+			};
+
+			SplashScreen.ShowWhileDoing(startupTasks, cts.Token);
+
+			if (_settings._first_run)
 				_settings.SettingsVisible = true;
-				MessageBox.Show("Welcome to Wabbus, a whole new way to frictionlessly capture context, helping you test more efficiently!\n\rI'll open the settings dialog for you... try changing the Target Window Title.");
-			}
 
 			TrayContext.SetConsoleVisible(_settings.ConsoleVisible);
-
-			// Load enabled plugins now
-			foreach (var plugin in _settings.Plugins)
-			{
-				if (plugin.Enabled)
-					_pluginManager.LoadPlugin(plugin.Path);
-			}
 
 			Application.Run(_trayContext = new TrayContext());
 
 			CaptureSession.ShutdownSystem();
-		}
-
-		private static void ShowSplash()
-		{
-			using var splash = new SplashScreen
-			{
-				FadeIntervalMs = 25,
-				FadeStep = 0.08,
-				HoldDurationMs = 1200,
-				SplashImage = Properties.Resources.Image_Splash
-			};
-
-			Application.Run(splash);
 		}
 
 		public static bool EnsureWingetIsPresent()
@@ -100,8 +119,15 @@ namespace Wabbus
 
 			try
 			{
-				Process.Start("winget", "--version");
-				// winget exists
+				var pi = new ProcessStartInfo()
+				{
+					FileName = "winget",
+					Arguments = "--version",
+					CreateNoWindow = true
+				};
+
+				Process.Start(pi);
+				// winget exists if no execption is thrown
 			}
 			catch
 			{
@@ -139,20 +165,41 @@ namespace Wabbus
 
 			Application.UseWaitCursor = true;
 
-			bool ffmpeg_present = Helper.IsWingetPackageInstalled("Gyan.FFmpeg");
+			Func<bool> ffmpeg_present = () =>
+			{
+				bool lret = true;
+				try
+				{
+					var pi = new ProcessStartInfo()
+					{
+						FileName = "ffmpeg",
+						Arguments = "-version",
+						CreateNoWindow = true
+					};
 
-			if (!ffmpeg_present)
+					Process.Start(pi);
+					// ffmpeg exists if no execption is thrown
+				}
+				catch
+				{
+					// ffmpeg missing
+					lret = false;
+				}
+
+				return lret;
+			};
+
+			if (!ffmpeg_present())
 			{
 				if (MessageBox.Show(
-					"Video capture requires ffmpeg. Install missing component now?",
+					"Video capture requires FFMpeg. Install missing component now?",
 					"Wabbus Video Capture Requirement", MessageBoxButtons.YesNo) == DialogResult.Yes)
 				{
-					if (!ffmpeg_present)
-						Helper.RunProcessAndWait("winget", "install ffmpeg");
+					Helper.RunProcessAndWait("winget", "install ffmpeg");
 
-					ret = Helper.IsWingetPackageInstalled("ggml.ffmpegcpp");
+					ret = Helper.IsWingetPackageInstalled("Gyan.FFmpeg");
 					if (!ret)
-						MessageBox.Show("FFMPEG install failed!", "Wabbus Video Capture Issue", MessageBoxButtons.OK);
+						MessageBox.Show("FFMpeg install failed!", "Wabbus Video Capture Issue", MessageBoxButtons.OK);
 				}
 			}
 
@@ -172,7 +219,31 @@ namespace Wabbus
 
 			Application.UseWaitCursor = true;
 
-			bool llama_present = Helper.IsWingetPackageInstalled("ggml.llamacpp");
+			Func<bool> llama_cpp_present = () =>
+			{
+				bool lret = true;
+				try
+				{
+					var pi = new ProcessStartInfo()
+					{
+						FileName = "llama-cli",
+						Arguments = "--help",
+						CreateNoWindow = true
+					};
+
+					Process.Start(pi);
+					// llama.cpp exists if no execption is thrown
+				}
+				catch
+				{
+					// llama.cpp missing
+					lret = false;
+				}
+
+				return lret;
+			};
+
+			bool llama_present = llama_cpp_present();
 			bool phi3_present = File.Exists(Program._settings.SummarizationModel);
 
 			if (!llama_present || !phi3_present)
@@ -185,14 +256,15 @@ namespace Wabbus
 						Helper.RunProcessAndWait("winget", "install llama.cpp");
 
 					if (!phi3_present)
+					{
 						Helper.RunProcessAndWait("curl",
 							$"-L -o \"{Program._settings.SummarizationModel}\" " +
 							"https://huggingface.co/microsoft/Phi-3-mini-4k-instruct-gguf/resolve/main/Phi-3-mini-4k-instruct-q4.gguf?download=true");
 
-					llama_present = Helper.IsWingetPackageInstalled("ggml.llamacpp");
-					phi3_present = File.Exists("Phi-3-mini-4k-instruct-q4.gguf");
+						phi3_present = File.Exists("Phi-3-mini-4k-instruct-q4.gguf");
+					}
 
-					ret = llama_present && phi3_present;
+					ret = Helper.IsWingetPackageInstalled("ggml.llamacpp") && phi3_present;
 					if (!ret)
 						MessageBox.Show("Llama.cpp + Phi-3 install failed!", "Wabbus Summarization Issue", MessageBoxButtons.OK);
 				}

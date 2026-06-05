@@ -236,9 +236,6 @@ namespace Wabbus
 					{
 						s.Normalize();
 
-						// make sure that summarization is available before enabling it
-						s.EnableSummarization &= Program.EnsureSummarizationComponentsArePresent();
-
 						return s;
 					}
 				}
