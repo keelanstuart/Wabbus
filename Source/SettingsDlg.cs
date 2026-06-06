@@ -359,5 +359,101 @@ namespace Wabbus
 			Program._settings.LanguageModel = textBoxSTTModel.Text;
 			Program._settings.Save();
 		}
+
+		private static bool IsReasonableTargetWindow(IntPtr hwnd)
+		{
+			if (!Win32.IsWindowVisible(hwnd))
+				return false;
+
+			// Exclude owned/tool/helper windows.
+			if (Win32.GetWindow(hwnd, Win32.GW_OWNER) != IntPtr.Zero)
+				return false;
+
+			var exStyle = Win32.GetWindowLongPtr(hwnd, Win32.GWL_EXSTYLE).ToInt64();
+
+			if ((exStyle & Win32.WS_EX_TOOLWINDOW) != 0)
+				return false;
+
+			// Avoid cloaked UWP / virtual desktop / shell weirdness.
+			if (Win32.DwmGetWindowAttribute(hwnd, Win32.DWMWA_CLOAKED, out int cloaked,	sizeof(int)) == 0 && cloaked != 0)
+				return false;
+
+			// Require it to have some real on-screen size.
+			if (!Win32.GetWindowRect(hwnd, out var rect))
+				return false;
+
+			int width = rect.Right - rect.Left;
+			int height = rect.Bottom - rect.Top;
+
+			if (width < 100 || height < 60)
+				return false;
+
+			return true;
+		}
+
+		public sealed record WindowChoice(IntPtr Hwnd, string Title, string ProcessName);
+
+		public static List<WindowChoice> GetOpenWindows()
+		{
+			var result = new List<WindowChoice>();
+
+			Win32.EnumWindows((hwnd, lParam) =>
+			{
+				if (!IsReasonableTargetWindow(hwnd))
+					return true;
+
+				int length = Win32.GetWindowTextLength(hwnd);
+				if (length <= 0)
+					return true;
+
+				var sb = new StringBuilder(length + 1);
+				Win32.GetWindowText(hwnd, sb, sb.Capacity);
+
+				string title = sb.ToString().Trim();
+				if (string.IsNullOrWhiteSpace(title))
+					return true;
+
+				Win32.GetWindowThreadProcessId(hwnd, out uint pid);
+
+				string processName = "";
+				try
+				{
+					processName = Process.GetProcessById((int)pid).ProcessName;
+				}
+				catch { }
+
+				result.Add(new WindowChoice(hwnd, title, processName));
+				return true;
+
+			}, IntPtr.Zero);
+
+			return result
+				.OrderBy(w => w.ProcessName)
+				.ThenBy(w => w.Title)
+				.ToList();
+		}
+
+		private void buttonPickWindow_Click(object sender, EventArgs e)
+		{
+			var windowList = GetOpenWindows();
+			if (windowList.Count == 0)
+				return;
+
+			var menu = new ContextMenuStrip();
+
+			foreach (var window in windowList)
+			{
+				var mi = new ToolStripMenuItem(window.Title);
+				mi.Click += (s, e) =>
+				{
+					Program._settings.TargetWindowTitle = mi.Text ?? "";
+					textBoxWindowTitle.Text = mi.Text;
+				};
+
+				menu.Items.Add(mi);
+			}
+
+			menu.Show(buttonPickWindow, new Point(buttonPickWindow.Width / 2, buttonPickWindow.Height / 2));
+		}
 	}
 }

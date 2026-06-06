@@ -75,6 +75,9 @@ internal static class Win32
 	[DllImport("user32.dll", CharSet = CharSet.Unicode)]
 	public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
 
+	[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+	public static extern int GetWindowTextLength(IntPtr hWnd);
+
 	[DllImport("user32.dll")]
 	public static extern bool IsWindowVisible(IntPtr hWnd);
 
@@ -226,6 +229,11 @@ internal static class Win32
 
 	[DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]
 	public static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
+
+	public const int DWMWA_CLOAKED = 14;
+
+	[DllImport("dwmapi.dll")]
+	public static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
 }
 
 internal static class Helper

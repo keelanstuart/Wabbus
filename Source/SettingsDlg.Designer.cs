@@ -49,6 +49,7 @@
 			ColName = new DataGridViewTextBoxColumn();
 			ColReload = new DataGridViewButtonColumn();
 			ColEdit = new DataGridViewButtonColumn();
+			buttonPickWindow = new Button();
 			panelSTT.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)listPlugins).BeginInit();
 			SuspendLayout();
@@ -67,7 +68,7 @@
 			textBoxWindowTitle.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 			textBoxWindowTitle.Location = new Point(128, 14);
 			textBoxWindowTitle.Name = "textBoxWindowTitle";
-			textBoxWindowTitle.Size = new Size(371, 23);
+			textBoxWindowTitle.Size = new Size(341, 23);
 			textBoxWindowTitle.TabIndex = 2;
 			// 
 			// checkBoxSTT
@@ -278,11 +279,25 @@
 			ColEdit.UseColumnTextForButtonValue = true;
 			ColEdit.Width = 30;
 			// 
+			// buttonPickWindow
+			// 
+			buttonPickWindow.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+			buttonPickWindow.Font = new Font("Webdings", 11.25F, FontStyle.Regular, GraphicsUnit.Point, 2);
+			buttonPickWindow.ForeColor = SystemColors.ControlText;
+			buttonPickWindow.Location = new Point(475, 12);
+			buttonPickWindow.Name = "buttonPickWindow";
+			buttonPickWindow.Size = new Size(29, 26);
+			buttonPickWindow.TabIndex = 103;
+			buttonPickWindow.Text = "2";
+			buttonPickWindow.UseVisualStyleBackColor = true;
+			buttonPickWindow.Click += buttonPickWindow_Click;
+			// 
 			// SettingsDlg
 			// 
 			AutoScaleDimensions = new SizeF(7F, 15F);
 			AutoScaleMode = AutoScaleMode.Font;
 			ClientSize = new Size(511, 420);
+			Controls.Add(buttonPickWindow);
 			Controls.Add(listPlugins);
 			Controls.Add(buttonRemovePlugin);
 			Controls.Add(buttonAddPlugin);
@@ -328,5 +343,6 @@
 		private DataGridViewButtonColumn ColReload;
 		private DataGridViewButtonColumn ColEdit;
 		private CheckBox checkBoxSummarize;
+		private Button buttonPickWindow;
 	}
 }
