@@ -72,6 +72,9 @@ internal static class Win32
 	[DllImport("user32.dll")]
 	public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
 
+	[DllImport("user32.dll")]
+	public static extern bool EnumChildWindows(IntPtr hWndParent, EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
 	[DllImport("user32.dll", CharSet = CharSet.Unicode)]
 	public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
 
@@ -112,7 +115,9 @@ internal static class Win32
 	[DllImport("user32.dll")]
 	public static extern IntPtr GetAncestor(IntPtr hWnd, uint gaFlags);
 
-	public const uint GA_ROOT = 2;
+	public const int GA_PARENT = 1;
+	public const int GA_ROOT = 2;
+	public const int GA_ROOTOWNER = 3;
 
 	[DllImport("user32.dll", SetLastError = true)]
 	public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
@@ -222,6 +227,7 @@ internal static class Win32
 	public const long WS_CAPTION = 0x00C00000L;
 	public const long WS_EX_TOOLWINDOW = 0x00000080L;
 
+	public const uint GW_HWNDNEXT = 2;
 	public const uint GW_OWNER = 4;
 
 	[DllImport("user32.dll")]
@@ -230,10 +236,16 @@ internal static class Win32
 	[DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]
 	public static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
 
+	[DllImport("user32.dll")]
+	public static extern IntPtr GetTopWindow(IntPtr hWnd);
+
 	public const int DWMWA_CLOAKED = 14;
 
 	[DllImport("dwmapi.dll")]
 	public static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
+
+	[DllImport("user32.dll")]
+	public static extern bool IsChild(IntPtr hWndParent, IntPtr hWnd);
 }
 
 internal static class Helper
@@ -264,6 +276,7 @@ internal static class Helper
 		return DateTime.MinValue;
 	}
 
+
 	public static AutomationElement? FindWindowByTitle(string title)
 	{
 		var desktop = AutomationElement.RootElement;
@@ -292,6 +305,7 @@ internal static class Helper
 		return null;
 	}
 
+
 	public static IntPtr FindTopLevelWindowByPartialTitle(string titlePart)
 	{
 		IntPtr found = IntPtr.Zero;
@@ -312,8 +326,8 @@ internal static class Helper
 			bool hasCaption =
 				(style & Win32.WS_CAPTION) == Win32.WS_CAPTION;
 
-			if (!hasCaption)
-				return true;
+			//if (!hasCaption)
+			//	return true;
 
 			// Skip tool windows / tooltips / floating junk.
 			bool isToolWindow =
@@ -339,6 +353,43 @@ internal static class Helper
 
 		return found;
 	}
+
+
+	public static bool IsOwnedBy(IntPtr hwnd, IntPtr possibleOwner)
+	{
+		for (IntPtr owner = hwnd; owner != IntPtr.Zero; owner = Win32.GetWindow(owner, Win32.GW_OWNER))
+		{
+			if (owner == possibleOwner)
+				return true;
+		}
+
+		return false;
+	}
+
+
+	public static bool IsSameWindowFamily(IntPtr target, IntPtr test)
+	{
+		if (target == IntPtr.Zero || test == IntPtr.Zero)
+			return false;
+
+		if (target == test)
+			return true;
+
+		if (Win32.IsChild(target, test))
+			return true;
+
+		if (Win32.GetAncestor(test, Win32.GA_ROOT) == target)
+			return true;
+
+		if (IsOwnedBy(test, target))
+			return true;
+
+		if (Win32.GetAncestor(test, Win32.GA_ROOTOWNER) == target)
+			return true;
+
+		return false;
+	}
+
 
 	public static async Task<(int ExitCode, string StdOut, string StdErr)> RunProcessAsync(
         string exePath,
@@ -385,6 +436,7 @@ internal static class Helper
         return (process.ExitCode, output, error);
     }
 
+
 	public static bool RunProcessAndWait(string exe, string args)
 	{
 		using Process p = new Process();
@@ -403,6 +455,7 @@ internal static class Helper
 
 		return p.ExitCode == 0;
 	}
+
 
 	public static bool IsWingetPackageInstalled(string packageId)
 	{
@@ -443,6 +496,7 @@ internal static class Helper
 		}
 	}
 
+
 	public static Bitmap CreateScaledBitmap(Image src, int w, int h, bool saturate_alpha = false)
     {
         var bmp = new Bitmap(w, h);
@@ -479,7 +533,9 @@ internal static class Helper
 		return bmp;
     }
 
+
 	static int ClampByte(float v) => Math.Max(0, Math.Min(255, (int)v));
+
 
 	public static Bitmap CreateDesaturatedBitmap(Image src, float red = 1.0f, float green = 1.0f, float blue = 1.0f, float alpha = 1.0f)
 	{
@@ -510,6 +566,7 @@ internal static class Helper
 
 		return dst;
 	}
+
 
 	public static Bitmap CreateHoverBitmap(Image src)
 	{
@@ -547,19 +604,12 @@ internal static class Helper
 		return dst;
 	}
 
-	[DllImport("user32.dll")]
-	private static extern IntPtr WindowFromPoint(POINT Point);
 
 	public static IntPtr GetWindowAtScreenPoint(int x, int y)
 	{
-		return WindowFromPoint(new POINT { X = x, Y = y });
+		return Win32.WindowFromPoint(new POINT { X = x, Y = y });
 	}
 
-
-	private const uint GA_ROOT = 2;
-
-	[DllImport("user32.dll")]
-	private static extern IntPtr GetAncestor(IntPtr hWnd, uint gaFlags);
 
 	/// True if the foreground (active) window's top-level root window == targetHwnd's top-level root window.
 	public static bool IsTargetWindowForeground(IntPtr targetHwnd)
@@ -569,15 +619,11 @@ internal static class Helper
 		var fg = GetForegroundWindow();
 		if (fg == IntPtr.Zero) return false;
 
-		var fgRoot = GetAncestor(fg, GA_ROOT);
-		var targetRoot = GetAncestor(targetHwnd, GA_ROOT);
+		var fgRoot = Win32.GetAncestor(fg, Win32.GA_ROOT);
+		var targetRoot = Win32.GetAncestor(targetHwnd, Win32.GA_ROOT);
 
 		return fgRoot == targetRoot;
 	}
-
-
-	[DllImport("user32.dll", SetLastError = true)]
-	private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
 	/// True if the foreground window belongs to the same process as targetHwnd.
 	public static bool IsTargetProcessForeground(IntPtr targetHwnd)
@@ -589,11 +635,12 @@ internal static class Helper
 		if (fg == IntPtr.Zero)
 			return false;
 
-		GetWindowThreadProcessId(fg, out var fgPid);
-		GetWindowThreadProcessId(targetHwnd, out var targetPid);
+		Win32.GetWindowThreadProcessId(fg, out var fgPid);
+		Win32.GetWindowThreadProcessId(targetHwnd, out var targetPid);
 
 		return (fgPid != 0) && (fgPid == targetPid);
 	}
+
 
 	public static void BringWindowToFront(AutomationElement window)
 	{
@@ -636,6 +683,7 @@ internal static class Helper
 		try { window.SetFocus(); } catch { }
 	}
 
+
 	public static string MakeUniqueFilename(string path)
 	{
 		if (!File.Exists(path) && !Directory.Exists(path))
@@ -657,6 +705,7 @@ internal static class Helper
 			}
 		}
 	}
+
 
 	public static void ExplorerSelectFiles(IEnumerable<string> files)
 	{
@@ -706,6 +755,38 @@ internal static class Helper
 					CoTaskMemFree(pidl);
 			}
 		}
+	}
+
+
+	public static bool IsReasonableTargetWindow(IntPtr hwnd)
+	{
+		if (!Win32.IsWindowVisible(hwnd))
+			return false;
+
+		// Exclude owned/tool/helper windows.
+		if (Win32.GetWindow(hwnd, Win32.GW_OWNER) != IntPtr.Zero)
+			return false;
+
+		var exStyle = Win32.GetWindowLongPtr(hwnd, Win32.GWL_EXSTYLE).ToInt64();
+
+		if ((exStyle & Win32.WS_EX_TOOLWINDOW) != 0)
+			return false;
+
+		// Avoid cloaked UWP / virtual desktop / shell weirdness.
+		if (Win32.DwmGetWindowAttribute(hwnd, Win32.DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0)
+			return false;
+
+		// Require it to have some real on-screen size.
+		if (!Win32.GetWindowRect(hwnd, out var rect))
+			return false;
+
+		int width = rect.Right - rect.Left;
+		int height = rect.Bottom - rect.Top;
+
+		if (width < 100 || height < 60)
+			return false;
+
+		return true;
 	}
 }
 

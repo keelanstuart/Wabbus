@@ -127,15 +127,31 @@ namespace Wabbus
 
 		private bool PositionWindow()
 		{
+			IntPtr hwnd;
+
+			// this should never happen *right now*, but I may open it up at some point
 			if (Program._settings.TargetWindowTitle.Length == 0)
-				return false;
+			{
+				for (hwnd = Win32.GetTopWindow(IntPtr.Zero);
+					 hwnd != IntPtr.Zero;
+					 hwnd = Win32.GetWindow(hwnd, Win32.GW_HWNDNEXT))
+				{
+					if (Helper.IsReasonableTargetWindow(hwnd))
+						break;
+				}
 
-			IntPtr hwnd = Helper.FindTopLevelWindowByPartialTitle(Program._settings.TargetWindowTitle);
-			if (hwnd == IntPtr.Zero)
-				return false;
+				if (hwnd == IntPtr.Zero)
+					return false;
+			}
+			else
+			{
+				hwnd = Helper.FindTopLevelWindowByPartialTitle(Program._settings.TargetWindowTitle);
+				if (hwnd == IntPtr.Zero)
+					return false;
 
-			if (Win32.IsIconic(hwnd))
-				return false;
+				if (Win32.IsIconic(hwnd))
+					return false;
+			}
 
 			if (!Win32.GetWindowRect(hwnd, out Win32.RECT rect))
 				return false;
@@ -149,7 +165,7 @@ namespace Wabbus
 			int y = rect.Top - ((sysbuttonwidth - titleheight) / 2) + Program._settings.ActionPanel_YOfs;
 
 			IntPtr hwndAtPoint = Helper.GetWindowAtScreenPoint(x - 2, y);
-			if (hwndAtPoint != hwnd)
+			if (!Helper.IsSameWindowFamily(hwnd, hwndAtPoint))
 				return false;
 
 			if (Location.X != x || Location.Y != y)

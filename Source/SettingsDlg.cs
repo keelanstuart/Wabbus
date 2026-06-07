@@ -360,37 +360,6 @@ namespace Wabbus
 			Program._settings.Save();
 		}
 
-		private static bool IsReasonableTargetWindow(IntPtr hwnd)
-		{
-			if (!Win32.IsWindowVisible(hwnd))
-				return false;
-
-			// Exclude owned/tool/helper windows.
-			if (Win32.GetWindow(hwnd, Win32.GW_OWNER) != IntPtr.Zero)
-				return false;
-
-			var exStyle = Win32.GetWindowLongPtr(hwnd, Win32.GWL_EXSTYLE).ToInt64();
-
-			if ((exStyle & Win32.WS_EX_TOOLWINDOW) != 0)
-				return false;
-
-			// Avoid cloaked UWP / virtual desktop / shell weirdness.
-			if (Win32.DwmGetWindowAttribute(hwnd, Win32.DWMWA_CLOAKED, out int cloaked,	sizeof(int)) == 0 && cloaked != 0)
-				return false;
-
-			// Require it to have some real on-screen size.
-			if (!Win32.GetWindowRect(hwnd, out var rect))
-				return false;
-
-			int width = rect.Right - rect.Left;
-			int height = rect.Bottom - rect.Top;
-
-			if (width < 100 || height < 60)
-				return false;
-
-			return true;
-		}
-
 		public sealed record WindowChoice(IntPtr Hwnd, string Title, string ProcessName);
 
 		public static List<WindowChoice> GetOpenWindows()
@@ -399,7 +368,7 @@ namespace Wabbus
 
 			Win32.EnumWindows((hwnd, lParam) =>
 			{
-				if (!IsReasonableTargetWindow(hwnd))
+				if (!Helper.IsReasonableTargetWindow(hwnd))
 					return true;
 
 				int length = Win32.GetWindowTextLength(hwnd);
