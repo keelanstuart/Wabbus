@@ -261,7 +261,7 @@ namespace Wabbus
 							$"-L -o \"{Program._settings.SummarizationModel}\" " +
 							"https://huggingface.co/microsoft/Phi-3-mini-4k-instruct-gguf/resolve/main/Phi-3-mini-4k-instruct-q4.gguf?download=true");
 
-						phi3_present = File.Exists("Phi-3-mini-4k-instruct-q4.gguf");
+						phi3_present = File.Exists(Program._settings.SummarizationModel);
 					}
 
 					ret = Helper.IsWingetPackageInstalled("ggml.llamacpp") && phi3_present;
