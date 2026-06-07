@@ -203,13 +203,13 @@ namespace Wabbus
 			return path;
 		}
 
-		public bool ActionPanelVisible { get; set; } = false;
-		public bool ReportBrowserVisible { get; set; } = false;
+		public bool ActionPanelVisible { get; set; } = true;
+		public bool ReportBrowserVisible { get; set; } = true;
 		public bool ConsoleVisible { get; set; } = false;
 		public int Browser_X { get; set; } = 200;
 		public int Browser_Y { get; set; } = 200;
-		public int Browser_W { get; set; } = 200;
-		public int Browser_H { get; set; } = 200;
+		public int Browser_W { get; set; } = 600;
+		public int Browser_H { get; set; } = 400;
 
 		public int ActionPanel_XOfs { get; set; } = 0;
 
