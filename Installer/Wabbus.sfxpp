@@ -12,7 +12,7 @@
 <powerprops:property id="ENEX" type="BOOLEAN">no</powerprops:property>
 <powerprops:property id="ICON" type="STRING">..\Wabbus.ico</powerprops:property>
 <powerprops:property id="IMAG" type="STRING">Installer.bmp</powerprops:property>
-<powerprops:property id="LICM" type="STRING">LICENSE</powerprops:property>
+<powerprops:property id="LICM" type="STRING">..\LICENSE.html</powerprops:property>
 <powerprops:property id="LNCH" type="STRING">Wabbus.exe</powerprops:property>
 <powerprops:property id="MXSZ" type="INT">-1</powerprops:property>
 <powerprops:property id="OFSF" type="ENUM">None,Build Date,Version:1</powerprops:property>
@@ -33,11 +33,24 @@
 
 <powerprops:property_set>
 <powerprops:property id="DSTP" type="STRING">\</powerprops:property>
-<powerprops:property id="EXCL" type="STRING"></powerprops:property>
+<powerprops:property id="EXCL" type="STRING">ggml-small-q8_0.bin</powerprops:property>
 <powerprops:property id="NAME" type="STRING">*</powerprops:property>
 <powerprops:property id="PRES" type="STRING"></powerprops:property>
 <powerprops:property id="SNPT" type="STRING"></powerprops:property>
 <powerprops:property id="SRCP" type="STRING">..\bin\Release\net10.0-windows7.0</powerprops:property>
+</powerprops:property_set>
+
+</file2>
+
+<file2>
+
+<powerprops:property_set>
+<powerprops:property id="DSTP" type="STRING">\whisper.cpp</powerprops:property>
+<powerprops:property id="EXCL" type="STRING"></powerprops:property>
+<powerprops:property id="NAME" type="STRING">ggml-small-q8_0.bin</powerprops:property>
+<powerprops:property id="PRES" type="STRING"></powerprops:property>
+<powerprops:property id="SNPT" type="STRING"></powerprops:property>
+<powerprops:property id="SRCP" type="STRING">https://huggingface.co/statecs/whisper-models-app/resolve/main/ggml-small-q8_0.bin</powerprops:property>
 </powerprops:property_set>
 
 </file2>
