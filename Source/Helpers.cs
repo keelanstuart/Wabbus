@@ -519,11 +519,7 @@ internal static class Helper
 					Color c = bmp.GetPixel(x, y);
 
 					// saturate alpha
-					Color satch = Color.FromArgb(
-						(c.A >= 128) ? 255 : 0,
-						c.R,
-						c.G,
-						c.B);
+					Color satch = Color.FromArgb((c.A >= 128) ? 255 : 0, c.R, c.G, c.B);
 
 					bmp.SetPixel(x, y, satch);
 				}
@@ -591,11 +587,7 @@ internal static class Helper
 				}
 
 				// Invert only partially transparent pixels.
-				Color inv = Color.FromArgb(
-					c.A,
-					255 - c.R,
-					255 - c.G,
-					255 - c.B);
+				Color inv = Color.FromArgb(c.A, 255 - c.R, 255 - c.G, 255 - c.B);
 
 				dst.SetPixel(x, y, inv);
 			}
@@ -614,10 +606,12 @@ internal static class Helper
 	/// True if the foreground (active) window's top-level root window == targetHwnd's top-level root window.
 	public static bool IsTargetWindowForeground(IntPtr targetHwnd)
 	{
-		if (targetHwnd == IntPtr.Zero) return false;
+		if (targetHwnd == IntPtr.Zero)
+			return false;
 
 		var fg = GetForegroundWindow();
-		if (fg == IntPtr.Zero) return false;
+		if (fg == IntPtr.Zero)
+			return false;
 
 		var fgRoot = Win32.GetAncestor(fg, Win32.GA_ROOT);
 		var targetRoot = Win32.GetAncestor(targetHwnd, Win32.GA_ROOT);
@@ -693,11 +687,9 @@ internal static class Helper
 		string name = Path.GetFileNameWithoutExtension(path);
 		string ext = Path.GetExtension(path);
 
-		for (int i = 1; ; ++i)
+		for (int i = 1; ; i++)
 		{
-			string candidate = Path.Combine(
-				dir,
-				$"{name} ({i}){ext}");
+			string candidate = Path.Combine(dir, $"{name} ({i}){ext}");
 
 			if (!File.Exists(candidate) && !Directory.Exists(candidate))
 			{

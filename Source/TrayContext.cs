@@ -93,6 +93,7 @@ namespace Wabbus
 				CheckOnClick = true,
 				Checked = Program._settings.ActionPanelVisible
 			};
+
 			_miToggleActionPanel?.CheckedChanged += (_, __) =>
 			{
 				SetActionPanelVisible(_miToggleActionPanel.Checked);
@@ -103,6 +104,7 @@ namespace Wabbus
 				CheckOnClick = true,
 				Checked = Program._settings.ReportBrowserVisible
 			};
+
 			_miToggleReportBrowser?.CheckedChanged += (_, __) =>
 			{
 				SetBrowserVisible(_miToggleReportBrowser.Checked);
@@ -113,6 +115,7 @@ namespace Wabbus
 				CheckOnClick = true,
 				Checked = Program._settings.ConsoleVisible
 			};
+
 			toggleConsole.CheckedChanged += (_, __) =>
 			{
 				SetConsoleVisible(toggleConsole.Checked);

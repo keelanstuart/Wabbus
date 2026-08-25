@@ -976,5 +976,10 @@ namespace Wabbus
 				}
 			}
 		}
+
+		private void SettingsButton_Click(object sender, EventArgs e)
+		{
+			Program._trayContext?.OpenSettingsDialog();
+		}
 	}
 }

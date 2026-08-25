@@ -35,6 +35,7 @@
 			toolStripStatusLabelCount = new ToolStripStatusLabel();
 			_mainLayout = new TableLayoutPanel();
 			_controlLayout = new TableLayoutPanel();
+			SettingsButton = new Button();
 			ComboOutputFolder = new ComboBox();
 			BrowseOutputFolderButton = new Button();
 			EditFilter = new TextBox();
@@ -83,13 +84,15 @@
 			// 
 			// _controlLayout
 			// 
-			_controlLayout.ColumnCount = 6;
-			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55.5555573F));
+			_controlLayout.ColumnCount = 7;
+			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55.55556F));
 			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 35F));
 			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 44.4444427F));
 			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 35F));
 			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 35F));
 			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 35F));
+			_controlLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 35F));
+			_controlLayout.Controls.Add(SettingsButton, 6, 0);
 			_controlLayout.Controls.Add(ComboOutputFolder, 0, 0);
 			_controlLayout.Controls.Add(BrowseOutputFolderButton, 1, 0);
 			_controlLayout.Controls.Add(EditFilter, 2, 0);
@@ -105,6 +108,20 @@
 			_controlLayout.Size = new Size(767, 24);
 			_controlLayout.TabIndex = 0;
 			// 
+			// SettingsButton
+			// 
+			SettingsButton.Dock = DockStyle.Fill;
+			SettingsButton.Font = new Font("Segoe UI Emoji", 8F);
+			SettingsButton.Location = new Point(735, 0);
+			SettingsButton.Margin = new Padding(4, 0, 4, 0);
+			SettingsButton.Name = "SettingsButton";
+			SettingsButton.Size = new Size(28, 24);
+			SettingsButton.TabIndex = 7;
+			SettingsButton.Text = "⚙";
+			_toolTip.SetToolTip(SettingsButton, "Open the settings dialog");
+			SettingsButton.UseVisualStyleBackColor = true;
+			SettingsButton.Click += SettingsButton_Click;
+			// 
 			// ComboOutputFolder
 			// 
 			ComboOutputFolder.Dock = DockStyle.Fill;
@@ -114,14 +131,14 @@
 			ComboOutputFolder.Margin = new Padding(4, 0, 1, 0);
 			ComboOutputFolder.MaxDropDownItems = 10;
 			ComboOutputFolder.Name = "ComboOutputFolder";
-			ComboOutputFolder.Size = new Size(343, 23);
+			ComboOutputFolder.Size = new Size(323, 23);
 			ComboOutputFolder.TabIndex = 1;
 			_toolTip.SetToolTip(ComboOutputFolder, "The folder where new reports are stored and what the browser displays");
 			// 
 			// BrowseOutputFolderButton
 			// 
 			BrowseOutputFolderButton.Dock = DockStyle.Fill;
-			BrowseOutputFolderButton.Location = new Point(348, 0);
+			BrowseOutputFolderButton.Location = new Point(328, 0);
 			BrowseOutputFolderButton.Margin = new Padding(0, 0, 10, 0);
 			BrowseOutputFolderButton.Name = "BrowseOutputFolderButton";
 			BrowseOutputFolderButton.Size = new Size(25, 24);
@@ -134,18 +151,18 @@
 			// EditFilter
 			// 
 			EditFilter.Dock = DockStyle.Fill;
-			EditFilter.Location = new Point(383, 0);
+			EditFilter.Location = new Point(363, 0);
 			EditFilter.Margin = new Padding(0, 0, 1, 0);
 			EditFilter.Name = "EditFilter";
 			EditFilter.PlaceholderText = "Filter reports...";
-			EditFilter.Size = new Size(277, 23);
+			EditFilter.Size = new Size(262, 23);
 			EditFilter.TabIndex = 3;
 			_toolTip.SetToolTip(EditFilter, "Filter the reports below by keyword or creator");
 			// 
 			// ClearFilterButton
 			// 
 			ClearFilterButton.Dock = DockStyle.Fill;
-			ClearFilterButton.Location = new Point(661, 0);
+			ClearFilterButton.Location = new Point(626, 0);
 			ClearFilterButton.Margin = new Padding(0, 0, 10, 0);
 			ClearFilterButton.Name = "ClearFilterButton";
 			ClearFilterButton.Size = new Size(25, 24);
@@ -158,7 +175,8 @@
 			// ExportButton
 			// 
 			ExportButton.Dock = DockStyle.Fill;
-			ExportButton.Location = new Point(700, 0);
+			ExportButton.Font = new Font("Segoe UI Black", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+			ExportButton.Location = new Point(665, 0);
 			ExportButton.Margin = new Padding(4, 0, 4, 0);
 			ExportButton.Name = "ExportButton";
 			ExportButton.Size = new Size(27, 24);
@@ -172,10 +190,10 @@
 			// 
 			LockButton.Dock = DockStyle.Fill;
 			LockButton.Font = new Font("Webdings", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 2);
-			LockButton.Location = new Point(735, 0);
+			LockButton.Location = new Point(700, 0);
 			LockButton.Margin = new Padding(4, 0, 4, 0);
 			LockButton.Name = "LockButton";
-			LockButton.Size = new Size(28, 24);
+			LockButton.Size = new Size(27, 24);
 			LockButton.TabIndex = 6;
 			LockButton.Text = "Ï";
 			LockButton.UseVisualStyleBackColor = true;
@@ -276,5 +294,6 @@
 		private ToolStripStatusLabel toolStripStatusLabelCount;
 		private ToolTip toolTipScreenshot;
 		private ToolTip toolTipVideo;
+		private Button SettingsButton;
 	}
 }
