@@ -229,6 +229,7 @@
 			ReportGrid.Size = new Size(779, 379);
 			ReportGrid.StandardTab = true;
 			ReportGrid.TabIndex = 0;
+			ReportGrid.CellPainting += ReportGrid_CellPainting;
 			// 
 			// _toolTip
 			// 

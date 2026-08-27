@@ -34,8 +34,6 @@ namespace Wabbus
 			Unknown
 		};
 
-		private string[] ReportTypeName = { "Bug", "Suggestion", "Question", "Information", "Praise", "Unknown" };
-
 		public long _id = -1;
 		public ReportType _report_type = 0;
 		public DateTime _creation_time_utc;
@@ -44,6 +42,8 @@ namespace Wabbus
 		public string _window_title = "";
 		public string _base_media_path = "";
 		public string _transcript = "";
+		public string _summary = "";
+		public Color _bgcolor = Color.Empty;
 		public List<Tuple<Guid, string>>? _plugin_metadata;
 
 		public long Id
@@ -82,6 +82,12 @@ namespace Wabbus
 			set { _transcript = value; }
 		}
 
+		public string Summary
+		{
+			get { return (_summary.Length > 0) ? _summary : _transcript; }
+			set { _summary = value; }
+		}
+
 		public string AudioPath
 		{
 			get => _base_media_path + ".wav";
@@ -97,6 +103,11 @@ namespace Wabbus
 			get => _base_media_path + ".mp4";
 		}
 
+		public string TranscriptPath
+		{
+			get => _base_media_path + ".txt";
+		}
+
 		public string Details
 		{
 			get
@@ -109,9 +120,10 @@ namespace Wabbus
 			}
 		}
 
-		public string GetReportTypeName(ReportType t)
+		public Color BGColor
 		{
-			return ReportTypeName[(int)t];
+			get => _bgcolor;
+			set { _bgcolor = value; }
 		}
 
 		public Report()

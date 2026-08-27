@@ -245,8 +245,9 @@ namespace Wabbus
 
 			bool llama_present = llama_cpp_present();
 			bool phi3_present = File.Exists(Program._settings.SummarizationModel);
+			ret = llama_present && phi3_present;
 
-			if (!llama_present || !phi3_present)
+			if (!ret)
 			{
 				if (MessageBox.Show(
 					"Summarization requires llama.cpp and the phi-3 instructional LLM model. Install missing components now?",

@@ -222,6 +222,8 @@ namespace Wabbus
 
 		public bool SettingsVisible { get; set; } = true;
 
+		public bool SummaryView { get; set; } = false;
+
 		public bool _first_run = false;
 
 		public static Settings LoadOrCreate()

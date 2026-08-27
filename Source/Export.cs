@@ -177,7 +177,6 @@ namespace Wabbus
 
 				sb.AppendLine("<div class=\"report-header\">");
 				sb.AppendLine($"<div class=\"report-title\">Report #{r.Id}</div>");
-				sb.AppendLine($"<div class=\"report-type\">{H(r.GetReportTypeName(r._report_type))}</div>");
 				sb.AppendLine("</div>");
 
 				sb.AppendLine("<div class=\"meta-grid\">");

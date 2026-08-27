@@ -351,6 +351,7 @@ namespace Wabbus
 			}
 
 			Program._settings.EnableSummarization = checkBoxSummarize.Checked;
+			Program._settings.SummaryView = checkBoxSummarize.Checked;
 			Program._settings.Save();
 		}
 

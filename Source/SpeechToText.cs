@@ -57,7 +57,7 @@ namespace Wabbus
 
 				try
 				{
-					string sumPath = Path.ChangeExtension(txtPath, string.Empty) + "_summary.txt";
+					string sumPath = Path.ChangeExtension(txtPath, string.Empty) + "summary.txt";
 
 					var psi = new ProcessStartInfo
 					{
@@ -92,17 +92,29 @@ namespace Wabbus
 					var output = await process.StandardOutput.ReadToEndAsync();
 					await process.WaitForExitAsync();
 
-					int lastQuote = output.LastIndexOf("[");
-					if (lastQuote == -1)
+					int summaryEnd = output.LastIndexOf('[');
+					if (summaryEnd == -1)
 						return cleaned_text;
-					lastQuote--;
 
-					int prevQuote = output.LastIndexOf(cleaned_text, lastQuote - 1);
-					if (prevQuote == -1)
-						return cleaned_text;
-					prevQuote += cleaned_text.Length + 1;
+					int transcriptionPos = output.LastIndexOf(cleaned_text, summaryEnd - 1, StringComparison.InvariantCultureIgnoreCase);
+					int summaryStart;
 
-					string summary = output.Substring(prevQuote + 1, lastQuote - prevQuote - 1).Trim();
+					if (transcriptionPos != -1)
+					{
+						summaryStart = transcriptionPos + cleaned_text.Length;
+					}
+					else
+					{
+						const string truncatedMarker = "(truncated)";
+
+						int truncatedPos = output.LastIndexOf(truncatedMarker, summaryEnd - 1, StringComparison.InvariantCultureIgnoreCase);
+						if (truncatedPos == -1)
+							return cleaned_text;
+
+						summaryStart = truncatedPos + truncatedMarker.Length;
+					}
+
+					string summary = output.Substring(summaryStart, summaryEnd - summaryStart).Trim();
 					await File.WriteAllTextAsync(sumPath, summary);
 
 					return summary;

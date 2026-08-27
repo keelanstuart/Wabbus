@@ -21,12 +21,14 @@ using System.ComponentModel;
 using System.Data;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Runtime;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
 using Wabbus;
 using static System.Net.WebRequestMethods;
+using static Wabbus.CaptureSession;
 
 namespace Wabbus
 {
@@ -42,7 +44,12 @@ namespace Wabbus
 		private CancellationTokenSource? _watchCts;
 		private Task? _watchTask;
 
+		private DataGridViewTextBoxColumn _transcriptCol;
+		private int _playColIndex;
+
 		private readonly ContextMenuStrip _rowMenu;
+		private ToolStripMenuItem _toggleSummaryView;
+		private ToolStripMenuItem _summarize;
 
 		// Monotonic version so stale thumbnail tasks from old loads don't update the grid.
 		private int _loadVersion = 0;
@@ -60,6 +67,7 @@ namespace Wabbus
 		private const string ColThumb = "Thumbnail";
 		private const string ColPlay = "Play";
 		private const string ColTranscription = "Transcription";
+		private const string ColSummary = "Transcription Summary";
 		private const string ColDetails = "Details";
 
 		private BindingList<Report> _rows = new();
@@ -155,6 +163,8 @@ namespace Wabbus
 				Resizable = DataGridViewTriState.False,
 			};
 			idCol.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+			idCol.DefaultCellStyle.SelectionBackColor = ReportGrid.DefaultCellStyle.BackColor;
+			idCol.DefaultCellStyle.SelectionForeColor = ReportGrid.DefaultCellStyle.ForeColor;
 
 			var thumbCol = new DataGridViewImageColumn
 			{
@@ -181,18 +191,20 @@ namespace Wabbus
 			playCol.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
 			playCol.DefaultCellStyle.Padding = new Padding(3);
 
-			var transcriptCol = new DataGridViewTextBoxColumn
+			// Depending on the SummaryView setting, the Transcript column could show the full transcript
+			// or the summary, if it exists
+			_transcriptCol = new DataGridViewTextBoxColumn
 			{
 				Name = ColTranscription,
-				HeaderText = ColTranscription,
-				DataPropertyName = nameof(Report.Transcript),
+				HeaderText = Program._settings.SummaryView ? ColSummary : ColTranscription,
+				DataPropertyName = Program._settings.SummaryView ? nameof(Report.Summary) : nameof(Report.Transcript),
 				FillWeight = 50,
 				MinimumWidth = 200,
 				AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
 			};
-			transcriptCol.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
-			transcriptCol.DefaultCellStyle.Alignment = DataGridViewContentAlignment.TopLeft;
-			transcriptCol.DefaultCellStyle.Padding = new Padding(4, 8, 4, 8);
+			_transcriptCol.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+			_transcriptCol.DefaultCellStyle.Alignment = DataGridViewContentAlignment.TopLeft;
+			_transcriptCol.DefaultCellStyle.Padding = new Padding(4, 8, 4, 8);
 
 			var detailsCol = new DataGridViewTextBoxColumn
 			{
@@ -207,7 +219,9 @@ namespace Wabbus
 			detailsCol.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
 			detailsCol.DefaultCellStyle.Padding = new Padding(4, 8, 4, 8);
 
-			ReportGrid.Columns.AddRange(idCol, thumbCol, playCol, transcriptCol, detailsCol);
+			ReportGrid.Columns.AddRange(idCol, thumbCol, playCol, _transcriptCol, detailsCol);
+			_playColIndex = ReportGrid.Columns.IndexOf(playCol);
+
 			ReportGrid.Focus();
 
 			// set up the thumbnail hover stuff...
@@ -219,13 +233,34 @@ namespace Wabbus
 			ReportGrid.CellDoubleClick += Grid_CellDoubleClick;
 
 			// set up the context menu for the DataGrid
+			var copy_menu = new ToolStripMenuItem("Copy");
+			copy_menu.DropDownItems.Add(new ToolStripMenuItem("Row", null, (_, __) => CopySelectedRowsToClipboard()));
+			copy_menu.DropDownItems.Add(new ToolStripMenuItem("Transcript", null, (_, __) => CopySelectedTranscriptsToClipboard()));
+			copy_menu.DropDownItems.Add(new ToolStripMenuItem("Summary", null, (_, __) => CopySelectedSummariesToClipboard()));
+
+			_toggleSummaryView = new ToolStripMenuItem("Show Summaries", null, (_, __) => ToggleSummaryView());
+			_toggleSummaryView.Checked = Program._settings.SummaryView;
+
+			_summarize = new ToolStripMenuItem("Summarize", null, (_, __) => _ = SummarizeAsync());
+
 			_rowMenu = new ContextMenuStrip();
-			_rowMenu.Items.Add(new ToolStripMenuItem("Copy row", null, (_, __) => CopySelectedRowsToClipboard()));
+			_rowMenu.Items.Add(_toggleSummaryView);
+			_rowMenu.Items.Add(copy_menu);
+			_rowMenu.Items.Add(new ToolStripSeparator());
+			_rowMenu.Items.Add(new ToolStripMenuItem("Set Color...", null, (_, __) => SetBGColor()));
+			_rowMenu.Items.Add(new ToolStripMenuItem("Clear Color", null, (_, __) => ClearBGColor()));
 			_rowMenu.Items.Add(new ToolStripSeparator());
 			_rowMenu.Items.Add(new ToolStripMenuItem("Show media for selected row(s)", null, (_, __) => ExploreSelectedMedia()));
 			_rowMenu.Items.Add(new ToolStripMenuItem("Open capture folder", null, (_, __) => ExploreDirectory()));
 			_rowMenu.Items.Add(new ToolStripSeparator());
+			_rowMenu.Items.Add(_summarize);
 			_rowMenu.Items.Add(new ToolStripMenuItem("Delete selected row(s)", null, async (_, __) => await DeleteSelectedAsync()));
+
+			_rowMenu.Opening += (_, e) =>
+			{
+				_summarize.Enabled = Program._settings.EnableSummarization;
+			};
+
 			ReportGrid.ContextMenuStrip = _rowMenu;
 
 			UpdateLockButton();
@@ -470,12 +505,14 @@ namespace Wabbus
 				ReportGrid.ClearSelection();
 				foreach (DataGridViewRow row in ReportGrid.Rows)
 				{
-					row.Cells[ColPlay].Value = "►";
-
-					if (row.DataBoundItem is Report report &&
-						selectedIds.Contains(report.Id))
+					if (row.DataBoundItem is Report report)
 					{
-						row.Selected = true;
+						SetRowColor(row, report.BGColor, false);
+
+						row.Cells[ColPlay].Value = "►";
+
+						if (selectedIds.Contains(report.Id))
+							row.Selected = true;
 					}
 				}
 
@@ -770,6 +807,38 @@ namespace Wabbus
 			Clipboard.SetText(s);
 		}
 
+		private void CopySelectedTranscriptsToClipboard()
+		{
+			string s = string.Empty;
+
+			foreach (DataGridViewRow selrow in ReportGrid.SelectedRows)
+			{
+				if (selrow.DataBoundItem is Report r)
+				{
+					s += r.Transcript;
+					s += "\r\n\r\n";
+				}
+			}
+
+			Clipboard.SetText(s);
+		}
+
+		private void CopySelectedSummariesToClipboard()
+		{
+			string s = string.Empty;
+
+			foreach (DataGridViewRow selrow in ReportGrid.SelectedRows)
+			{
+				if (selrow.DataBoundItem is Report r)
+				{
+					s += r.Summary;
+					s += "\r\n\r\n";
+				}
+			}
+
+			Clipboard.SetText(s);
+		}
+
 		private async Task DeleteSelectedAsync()
 		{
 			if (ReportGrid.SelectedCells.Count == 0)
@@ -808,6 +877,65 @@ namespace Wabbus
 			}
 		}
 
+		private void SetBGColor()
+		{
+			ColorDialog dlg = new ColorDialog();
+
+			if (dlg.ShowDialog() == DialogResult.OK)
+			{
+				foreach (DataGridViewRow selrow in ReportGrid.SelectedRows)
+					SetRowColor(selrow, dlg.Color, true);
+
+				ReportGrid.Refresh();
+			}
+		}
+
+		private void SetRowColor(DataGridViewRow row, Color color, bool update_db)
+		{
+			if (row.DataBoundItem is not Report report)
+				return;
+
+			report.BGColor = color;
+
+			if (update_db)
+				Db.UpdateBGColor(Program._settings.DatabasePath(), report.Id, report.BGColor);
+
+			var style = row.Cells[0].Style;
+
+#if false
+			if ((color == Color.Empty) || (color == Color.Transparent))
+			{
+				// don't indicate selection on the Id column... either show the color or nothing
+				style.BackColor = Color.Empty;
+				style.ForeColor = Color.Empty;
+				style.SelectionBackColor = Color.Empty;
+				style.SelectionForeColor = Color.Empty;
+			}
+			else
+			{
+				// for improved visibility, adjust the brightness of the text for maximum contrast
+				float g = (0.299f * color.R) + (0.587f * color.G) + (0.114f * color.B);
+				Color fg = g < (255.0f * 0.50f) ? Color.White : Color.Black;
+
+				style.BackColor = color;
+				style.SelectionBackColor = color;
+				style.ForeColor = fg;
+				style.SelectionForeColor = fg;
+			}
+#endif
+
+			ReportGrid.InvalidateCell(row.Cells[0]);
+		}
+
+		private void ClearBGColor()
+		{
+			foreach (DataGridViewRow selrow in ReportGrid.SelectedRows)
+				SetRowColor(selrow, Color.Empty, true);
+
+			ReportGrid.Refresh();
+		}
+
+
 		private void ExploreSelectedMedia()
 		{
 			List<string> files = new List<string>();
@@ -838,6 +966,34 @@ namespace Wabbus
 				Arguments = Program._settings.OutputRoot,
 				UseShellExecute = false
 			});
+		}
+
+		private void ToggleSummaryView()
+		{
+			Program._settings.SummaryView = !Program._settings.SummaryView;
+			_transcriptCol.HeaderText = Program._settings.SummaryView ? ColSummary : ColTranscription;
+			_transcriptCol.DataPropertyName = Program._settings.SummaryView ? nameof(Report.Summary) : nameof(Report.Transcript);
+			_toggleSummaryView.Checked = Program._settings.SummaryView;
+		}
+
+		// ---- Manual summarization ----
+		private async Task SummarizeAsync()
+		{
+			var reports = ReportGrid.SelectedRows
+				.Cast<DataGridViewRow>()
+				.Select(row => row.DataBoundItem)
+				.OfType<Report>()
+				.ToList();
+
+			foreach (var r in reports)
+			{
+				await System.IO.File.WriteAllTextAsync(r.TranscriptPath, r.Transcript);
+				string s = await SpeechToText.Summarizer.TrySummarizeAsync(r.TranscriptPath);
+				r.Summary = Helper.CompactLines(s);
+				Db.UpdateSummary(Program._settings.DatabasePath(), r.Id, r.Summary);
+			}
+
+			ReportGrid.Refresh();
 		}
 
 		// ---- Audio playback ----
@@ -876,13 +1032,13 @@ namespace Wabbus
 					BeginInvoke(new Action(() =>
 					{
 						StopAudio();
-						ReportGrid.Invalidate();
+						ReportGrid.Refresh();
 					}));
 				};
 
 				_currentlyPlayingId = id;
 				_waveOut.Play();
-				ReportGrid.Invalidate();
+				ReportGrid.Refresh();
 			}
 			catch (Exception ex)
 			{
@@ -907,7 +1063,7 @@ namespace Wabbus
 			_audioReader = null;
 			_currentlyPlayingId = null;
 
-			ReportGrid.Invalidate();
+			ReportGrid.Refresh();
 		}
 
 		// needed to update the audio playback button icon...
@@ -916,17 +1072,18 @@ namespace Wabbus
 			if (e.RowIndex < 0 || e.RowIndex >= _rows.Count)
 				return;
 
-			if (ReportGrid.Columns[e.ColumnIndex].Name == ColPlay)
-			{
-				var row = _rows[e.RowIndex];
+			var row = _rows[e.RowIndex];
 
+			if (e.ColumnIndex == _playColIndex)
+			{
 				// maybe they deleted the audio?
 				var hasAudio = !string.IsNullOrWhiteSpace(row.AudioPath) && System.IO.File.Exists(row.AudioPath);
 
 				e.Value = hasAudio ? (_currentlyPlayingId == row.Id ? "■" : "►") : "—";
-				e.FormattingApplied = true;
-				ReportGrid.Rows[e.RowIndex].Cells[e.ColumnIndex].Style.ForeColor =
+				e.CellStyle.ForeColor =
 					hasAudio ? SystemColors.ControlText : SystemColors.GrayText;
+
+				e.FormattingApplied = true;
 			}
 		}
 
@@ -980,6 +1137,37 @@ namespace Wabbus
 		private void SettingsButton_Click(object sender, EventArgs e)
 		{
 			Program._trayContext?.OpenSettingsDialog();
+		}
+
+		private void ReportGrid_CellPainting(object sender, DataGridViewCellPaintingEventArgs e)
+		{
+			// I hate all the damn checks for nulls...
+			if ((e.RowIndex < 0) ||
+				(e.ColumnIndex != 0) ||
+				(e.Graphics == null) ||
+				(e.CellStyle == null))
+				return;
+
+			var row = ReportGrid.Rows[e.RowIndex];
+			if (row.DataBoundItem is not Report report)
+				return;
+
+			Color bg = report.BGColor;
+			if (bg.A == 0)
+				bg = e.CellStyle.BackColor;
+
+			using var br = new SolidBrush(bg);
+			e.Graphics.FillRectangle(br, e.CellBounds);
+
+			// for improved visibility, adjust the brightness of the text for maximum contrast
+			float brightness = (0.299f * bg.R) + (0.587f * bg.G) + (0.114f * bg.B);
+			Color fg = brightness < 127f ? Color.White : Color.Black;
+
+			TextRenderer.DrawText(e.Graphics, Convert.ToString(e.FormattedValue) ?? "",
+				e.CellStyle.Font, e.CellBounds, fg,
+				TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+
+			e.Handled = true;
 		}
 	}
 }

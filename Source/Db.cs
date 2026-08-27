@@ -33,7 +33,7 @@ namespace Wabbus
 			var dir = Path.GetDirectoryName(dbPath)!;
 			Directory.CreateDirectory(dir);
 
-			var conn = new SqliteConnection($"Data Source={dbPath}");
+			var conn = new SqliteConnection($"Data Source={dbPath};Default Timeout=10");
 			if (conn != null)
 			{
 				conn.Open();
@@ -70,23 +70,40 @@ namespace Wabbus
 				cmd_create_metadata_table.ExecuteNonQuery();
 
 
+				// *********************************************************
+
+				using var cmd_create_supplemental1_table = conn.CreateCommand();
+				cmd_create_supplemental1_table.CommandText =
+					"CREATE TABLE IF NOT EXISTS supplemental1 (" +
+					" report_id INTEGER PRIMARY KEY," +
+					" summary TEXT," +
+					" bgcolor TEXT," +
+					" FOREIGN KEY (report_id) REFERENCES reports(id) ON DELETE CASCADE" +
+					");";
+
+				cmd_create_supplemental1_table.ExecuteNonQuery();
+
+
 				conn.Close();
 			}
 		}
 
 		public static void InsertReport(string dbPath, Report report)
 		{
-			using var conn = new SqliteConnection($"Data Source={dbPath}");
+			using var conn = new SqliteConnection($"Data Source={dbPath};Default Timeout=10");
 			conn.Open();
 
 			using var tx = conn.BeginTransaction();
 
 			try
 			{
-				using var cmdInsertReport = conn.CreateCommand();
-				cmdInsertReport.Transaction = tx;
+				// ***********************************************
+				// insert the report
 
-				cmdInsertReport.CommandText =
+				using var insert_report_cmd = conn.CreateCommand();
+				insert_report_cmd.Transaction = tx;
+
+				insert_report_cmd.CommandText =
 					"INSERT INTO reports (" +
 					" report_type," +
 					" creation_time_utc," +
@@ -106,24 +123,45 @@ namespace Wabbus
 					"); " +
 					"SELECT last_insert_rowid();";
 
-				cmdInsertReport.Parameters.AddWithValue("$report_type", report._report_type);
-				cmdInsertReport.Parameters.AddWithValue("$creation_time_utc", report._creation_time_utc.ToString("o"));
-				cmdInsertReport.Parameters.AddWithValue("$creator", report._creator ?? "");
-				cmdInsertReport.Parameters.AddWithValue("$machine_name", report._machine_name ?? "");
-				cmdInsertReport.Parameters.AddWithValue("$window_title", report._window_title ?? "");
-				cmdInsertReport.Parameters.AddWithValue("$base_media_path", report._base_media_path ?? "");
-				cmdInsertReport.Parameters.AddWithValue("$transcript", report._transcript ?? "");
+				insert_report_cmd.Parameters.AddWithValue("$report_type", report._report_type);
+				insert_report_cmd.Parameters.AddWithValue("$creation_time_utc", report._creation_time_utc.ToString("o"));
+				insert_report_cmd.Parameters.AddWithValue("$creator", report._creator ?? "");
+				insert_report_cmd.Parameters.AddWithValue("$machine_name", report._machine_name ?? "");
+				insert_report_cmd.Parameters.AddWithValue("$window_title", report._window_title ?? "");
+				insert_report_cmd.Parameters.AddWithValue("$base_media_path", report._base_media_path ?? "");
+				insert_report_cmd.Parameters.AddWithValue("$transcript", report._transcript ?? "");
 
-				long reportId = (long)(cmdInsertReport.ExecuteScalar() ?? 0);
+				long report_id = (long)(insert_report_cmd.ExecuteScalar() ?? 0);
+
+				// ***********************************************
+				// insert the summary
+
+				var supplemental1_cmd = conn.CreateCommand();
+				supplemental1_cmd.Transaction = tx;
+
+				supplemental1_cmd.CommandText =
+					"INSERT INTO supplemental1 (report_id, summary, bgcolor) " +
+					"VALUES ($report_id, $summary, $bgcolor);";
+
+				string c = $"#{report._bgcolor.ToArgb():X8}";
+
+				supplemental1_cmd.Parameters.AddWithValue("$report_id", report_id);
+				supplemental1_cmd.Parameters.AddWithValue("$summary", report._summary);
+				supplemental1_cmd.Parameters.AddWithValue("$bgcolor", c);
+
+				supplemental1_cmd.ExecuteNonQuery();
+
+				// ***********************************************
+				// insert any metadata
 
 				if (report._plugin_metadata != null)
 				{
 					foreach (var item in report._plugin_metadata)
 					{
-						using var cmdInsertMetadata = conn.CreateCommand();
-						cmdInsertMetadata.Transaction = tx;
+						using var insert_metadata_cmd = conn.CreateCommand();
+						insert_metadata_cmd.Transaction = tx;
 
-						cmdInsertMetadata.CommandText =
+						insert_metadata_cmd.CommandText =
 							"INSERT INTO plugin_metadata (" +
 							" report_id," +
 							" plugin_guid," +
@@ -134,11 +172,11 @@ namespace Wabbus
 							" $metadata" +
 							");";
 
-						cmdInsertMetadata.Parameters.AddWithValue("$report_id", reportId);
-						cmdInsertMetadata.Parameters.AddWithValue("$plugin_guid", item.Item1.ToString());
-						cmdInsertMetadata.Parameters.AddWithValue("$metadata", item.Item2 ?? "");
+						insert_metadata_cmd.Parameters.AddWithValue("$report_id", report_id);
+						insert_metadata_cmd.Parameters.AddWithValue("$plugin_guid", item.Item1.ToString());
+						insert_metadata_cmd.Parameters.AddWithValue("$metadata", item.Item2 ?? "");
 
-						cmdInsertMetadata.ExecuteNonQuery();
+						insert_metadata_cmd.ExecuteNonQuery();
 					}
 				}
 
@@ -155,7 +193,7 @@ namespace Wabbus
 
 		public static void DeleteById(string dbPath, long id)
 		{
-			using (var conn = new SqliteConnection($"Data Source={dbPath}"))
+			using (var conn = new SqliteConnection($"Data Source={dbPath};Default Timeout=10"))
 			{
 				conn.Open();
 
@@ -178,7 +216,9 @@ namespace Wabbus
 			MachineName,
 			WindowTitle,
 			BaseMediaPath,
-			Transcript
+			Transcript,
+			Summary,
+			BGColor,
 		}
 		public enum OrdMetadata
 		{
@@ -191,7 +231,7 @@ namespace Wabbus
 			var results = new List<Report>();
 			string dir = Path.GetDirectoryName(dbPath) ?? "";
 
-			var conn = new SqliteConnection($"Data Source={dbPath}");
+			var conn = new SqliteConnection($"Data Source={dbPath};Default Timeout=10");
 			if (conn != null)
 			{
 				conn.Open();
@@ -207,21 +247,25 @@ namespace Wabbus
 					" r.machine_name," +
 					" r.window_title," +
 					" r.base_media_path," +
-					" r.transcript " +
-					"FROM reports r ";
+					" r.transcript, " +
+					" s.summary, " +
+					" s.bgcolor " +
+					"FROM reports r " +
+					"LEFT JOIN supplemental1 s ON s.report_id = r.id ";
 
 				if (!string.IsNullOrWhiteSpace(filter))
 				{
 					var terms = filter.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-					var whereParts = new List<string>();
+					var filter_parts = new List<string>();
 
 					for (int i = 0; i < terms.Length; i++)
 					{
 						var param = $"$p{i}";
 
-						whereParts.Add(
+						filter_parts.Add(
 							"(" +
 							$"r.transcript LIKE '%' || {param} || '%' " +
+							$"OR s.summary LIKE '%' || {param} || '%' " +
 							$"OR r.creator LIKE '%' || {param} || '%' " +
 							$"OR r.window_title LIKE '%' || {param} || '%' " +
 							")");
@@ -229,8 +273,8 @@ namespace Wabbus
 						query_reports_cmd.Parameters.AddWithValue(param, terms[i]);
 					}
 
-					if (whereParts.Count > 0)
-						reports_query_sql += "WHERE " + string.Join(" AND ", whereParts) + " ";
+					if (filter_parts.Count > 0)
+						reports_query_sql += "WHERE " + string.Join(" AND ", filter_parts) + " ";
 				}
 
 				reports_query_sql += "ORDER BY r.id DESC;";
@@ -261,6 +305,12 @@ namespace Wabbus
 						report._base_media_path = Path.Combine(dir ?? "", report_reader.IsDBNull((int)OrdReport.BaseMediaPath) ? "" : report_reader.GetString((int)OrdReport.BaseMediaPath));
 
 						report.Transcript = report_reader.IsDBNull((int)OrdReport.Transcript) ? "" : report_reader.GetString((int)OrdReport.Transcript);
+
+						report.Summary = report_reader.IsDBNull((int)OrdReport.Summary) ? "" : report_reader.GetString((int)OrdReport.Summary);
+
+						report.BGColor = report_reader.IsDBNull((int)OrdReport.BGColor) ?
+							Color.Transparent :
+							Color.FromArgb(unchecked((int)Convert.ToUInt32(report_reader.GetString((int)OrdReport.BGColor).TrimStart('#'), 16)));
 
 						report._plugin_metadata = new List<Tuple<Guid, string>>();
 
@@ -309,6 +359,46 @@ namespace Wabbus
 			}
 
 			return results;
+		}
+
+		public static void UpdateBGColor(string dbPath, long report_id, Color bgcolor)
+		{
+			using var conn = new SqliteConnection($"Data Source={dbPath};Default Timeout=10");
+			conn.Open();
+
+			using var cmd = conn.CreateCommand();
+
+			cmd.CommandText =
+				"INSERT INTO supplemental1 (report_id, bgcolor) " +
+				"VALUES ($report_id, $bgcolor) " +
+				"ON CONFLICT(report_id) DO UPDATE SET " +
+				"bgcolor = excluded.bgcolor;";
+
+			string c = $"#{bgcolor.ToArgb():X8}";
+
+			cmd.Parameters.AddWithValue("$report_id", report_id);
+			cmd.Parameters.AddWithValue("$bgcolor", c);
+
+			cmd.ExecuteNonQuery();
+		}
+
+		public static void UpdateSummary(string dbPath, long report_id, string summary)
+		{
+			using var conn = new SqliteConnection($"Data Source={dbPath};Default Timeout=10");
+			conn.Open();
+
+			using var cmd = conn.CreateCommand();
+
+			cmd.CommandText =
+				"INSERT INTO supplemental1 (report_id, summary) " +
+				"VALUES ($report_id, $summary) " +
+				"ON CONFLICT(report_id) DO UPDATE SET " +
+				"summary = excluded.summary;";
+
+			cmd.Parameters.AddWithValue("$report_id", report_id);
+			cmd.Parameters.AddWithValue("$summary", summary);
+
+			cmd.ExecuteNonQuery();
 		}
 	}
 }

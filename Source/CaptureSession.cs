@@ -272,9 +272,14 @@ namespace Wabbus
 		public async Task CreateReportAsync()
 		{
 			string transcript = await SpeechToText.Whisper.TryTranscribeAsync(GetMediaPath(WabbusMedia.Audio), GetMediaPath(WabbusMedia.Transcript));
+			transcript = Helper.CompactLines(transcript);
 
+			string summary = "";
 			if (Program._settings.EnableSummarization)
-				transcript = await SpeechToText.Summarizer.TrySummarizeAsync(GetMediaPath(WabbusMedia.Transcript));
+			{
+				summary = await SpeechToText.Summarizer.TrySummarizeAsync(GetMediaPath(WabbusMedia.Transcript));
+				summary = Helper.CompactLines(summary);
+			}
 
 			string dbdir = Path.GetDirectoryName(_dbpath) ?? "";
 
@@ -286,6 +291,7 @@ namespace Wabbus
 				_machine_name = Environment.MachineName,
 				_window_title = Program._settings.TargetWindowTitle,
 				_transcript = transcript,
+				_summary = summary,
 				_base_media_path = Path.Combine(Path.GetRelativePath(dbdir, _media_path), GetBaseMediaFilename()),
 				_plugin_metadata = _pluginMetadata
 			};

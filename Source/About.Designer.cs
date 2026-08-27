@@ -87,6 +87,7 @@
 			Name = "About";
 			StartPosition = FormStartPosition.CenterScreen;
 			Text = "About Wabbus";
+			Shown += About_Shown;
 			((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
 			ResumeLayout(false);
 			PerformLayout();

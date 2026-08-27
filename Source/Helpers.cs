@@ -277,6 +277,39 @@ internal static class Helper
 	}
 
 
+	// For transcripts, we want to make sure that the text doesn't contain line breaks or extra spaces
+	public static string CompactLines(string text)
+	{
+		if (string.IsNullOrEmpty(text))
+			return text;
+
+		var result = new StringBuilder(text.Length);
+		bool newline = false;
+
+		foreach (char c in text)
+		{
+			if (c == '\r' || c == '\n')
+			{
+				newline = true;
+				continue;
+			}
+
+			if (newline)
+			{
+				// Don't add another space if there's already one there.
+				if (result.Length > 0 && result[result.Length - 1] != ' ')
+					result.Append(' ');
+
+				newline = false;
+			}
+
+			result.Append(c);
+		}
+
+		return result.ToString().Trim();
+	}
+
+
 	public static AutomationElement? FindWindowByTitle(string title)
 	{
 		var desktop = AutomationElement.RootElement;

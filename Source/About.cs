@@ -17,6 +17,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
+using System.Reflection;
 using System.Text;
 using System.Windows.Forms;
 using Wabbus;
@@ -50,6 +51,13 @@ namespace Wabbus
 		{
 			_context?.CloseAboutDialog();
 			base.OnFormClosing(e);
+		}
+
+		private void About_Shown(object sender, EventArgs e)
+		{
+			string vs = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? ""; 
+			if (vs.Length > 0)
+				Text += $"  v{vs}";
 		}
 	}
 }
