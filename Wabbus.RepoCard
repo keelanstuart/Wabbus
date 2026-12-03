@@ -1,0 +1,21 @@
+{
+  "name": "Wabbus",
+  "tagline": "Friction-free Issue Capture.",
+  "glyph": "N",
+  "glyphFontFamily": "Webdings",
+  "glyphFontSize": 48,
+  "glyphWeight": "180",
+  "glyphColor": "foreground",
+  "glyphAsPath": true,
+  "screenshots": ["media/example_reportbrowser.png", "media/example_systemtray.png", "media/example_pluginwizard.png"],
+  "background": "#323211",
+  "foreground": "#E6EDF3",
+  "accent": "#A0A080",
+  "accent2": "#202010",
+  "holdSeconds": 4,
+  "transitionSeconds": 0.8,
+  "fit": "cover",
+  "animation": "fade",
+  "borderWidth": 6,
+  "output": "Wabbus.RepoCard.svg"
+}
