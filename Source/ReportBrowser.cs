@@ -363,7 +363,7 @@ namespace Wabbus
 			}
 		}
 
-		private void OnReportInserted()
+		private void OnReportsChanged()
 		{
 			if (!IsHandleCreated || IsDisposed)
 				return;
@@ -378,14 +378,14 @@ namespace Wabbus
 			_watchCts = new CancellationTokenSource();
 			_watchTask = WatchDatabaseAsync(_watchCts.Token);
 
-			Db.ReportInserted += OnReportInserted;
+			Db.ReportsChanged += OnReportsChanged;
 
 			_ = LoadReportsAsync(force: true);
 		}
 
 		protected override void OnFormClosed(FormClosedEventArgs e)
 		{
-			Db.ReportInserted -= OnReportInserted;
+			Db.ReportsChanged -= OnReportsChanged;
 
 			// stop watching the db when we close the window
 			_watchCts?.Cancel();
@@ -987,6 +987,9 @@ namespace Wabbus
 
 			foreach (var r in reports)
 			{
+				if (string.IsNullOrWhiteSpace(r.Transcript))
+					continue;
+
 				await System.IO.File.WriteAllTextAsync(r.TranscriptPath, r.Transcript);
 				string s = await SpeechToText.Summarizer.TrySummarizeAsync(r.TranscriptPath);
 				r.Summary = Helper.CompactLines(s);

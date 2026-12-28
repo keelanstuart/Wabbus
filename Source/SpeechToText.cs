@@ -149,14 +149,14 @@ namespace Wabbus
 						return "";
 
 					// Remove old output if present to avoid reading stale text
-					try { if (File.Exists(tp)) File.Delete(tp); } catch { }
+					try { File.Delete(txtPath); } catch { }
 
 					// Quote arguments safely
 					static string Q(string s) => "\"" + s.Replace("\"", "\\\"") + "\"";
 
-					// You can add options here: -l en, -nt, -mc, etc.
+					int threads = Math.Clamp(Environment.ProcessorCount / 2, 1, 16);
 					string args =
-						$"-m {Q(modelPath)} " +
+						$"-t {threads} -m {Q(modelPath)} " +
 						$"-f {Q(wavPath)} " +
 						"-otxt " +
 						$"-of {Q(tp)}";

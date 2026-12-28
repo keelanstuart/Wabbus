@@ -138,7 +138,7 @@ public sealed class ScreenCapture : IDisposable
         _bitmap[index]?.Save(outputPngPath, ImageFormat.Png);
     }
 
-    private void StreamFrame(Stream str, uint index, CancellationToken token)
+    private void StreamFrame(Stream str, uint index)
     {
         index %= _bitmapCount;
 
@@ -155,7 +155,7 @@ public sealed class ScreenCapture : IDisposable
             {
                 byte *scan0 = (byte *)data.Scan0;
 
-                for (int y = 0; (y < h) && !token.IsCancellationRequested; y++)
+                for (int y = 0; y < h; y++)
                 {
                     var row = new ReadOnlySpan<byte>(scan0 + y * stride, widthBytes);
                     str.Write(row);
@@ -253,7 +253,7 @@ public sealed class ScreenCapture : IDisposable
                         WriteBitmap(outputPngPath, frames);
 
                     //captureToken.ThrowIfCancellationRequested();
-                    StreamFrame(_stream, frames, captureToken);
+                    StreamFrame(stream, frames);
 
                     frames++;
 
@@ -337,18 +337,20 @@ public sealed class ScreenCapture : IDisposable
 
         string outputPath = InsertMux(videoPath);
 
-        double scale = audioDuration / videoDuration;
-        double adjustedOffset = 0.35 * scale;
-        string filter = $"setpts={scale.ToString(CultureInfo.InvariantCulture)}*PTS";
+        // At 8 fps the last frame alone can account for 125 ms of rounding.
+        string videoOptions = "-c:v copy";
+        if (Math.Abs(audioDuration - videoDuration) > 1.0 / _frameRate)
+        {
+            string scale = (audioDuration / videoDuration).ToString(CultureInfo.InvariantCulture);
+            videoOptions = $"-filter:v setpts={scale}*PTS -c:v libx264 -pix_fmt yuv420p -crf 18 -preset fast";
+        }
 
         var psi = new ProcessStartInfo
         {
             FileName = "ffmpeg.exe",
             Arguments =
                 $"-y -i \"{videoPath}\" -i \"{audioPath}\" " +
-                $"-filter:v \"{filter}\" " +
-                $"-af \"adelay={adjustedOffset}|{adjustedOffset}\" " +
-                "-c:v libx264 -pix_fmt yuv420p -crf 18 -preset fast " +
+                $"{videoOptions} " +
                 "-c:a aac -b:a 192k " +
                 $"\"{outputPath}\"",
             UseShellExecute = false,
@@ -370,8 +372,14 @@ public sealed class ScreenCapture : IDisposable
         _ = process.StandardOutput.ReadToEnd();
         process.WaitForExit();
 
-        File.Delete(videoPath);
-        File.Move(outputPath, videoPath);
+        if (process.ExitCode != 0)
+        {
+            Console.Error.WriteLine($"Audio mux failed ({process.ExitCode}). Keeping original video and WAV.");
+            File.Delete(outputPath);
+            return;
+        }
+
+        File.Move(outputPath, videoPath, overwrite: true);
     }
 
 
@@ -396,9 +404,6 @@ public sealed class ScreenCapture : IDisposable
 
 		cts.Cancel();
 
-        // Closing stdin is what helps unblock Stream.Write(...)
-        try { stream?.Close(); } catch { }
-
         try
         {
             if (task != null)
@@ -412,6 +417,8 @@ public sealed class ScreenCapture : IDisposable
         }
         finally
         {
+            // Signal EOF only once the writer has stopped using the pipe.
+            stream?.Dispose();
             cts.Dispose();
         }
 
@@ -425,12 +432,12 @@ public sealed class ScreenCapture : IDisposable
 
         Console.WriteLine("FFMPEG done.");
 
-        // Run mux in background so stop feels immediate.
+        // The caller already runs off the UI thread. Finish before publishing the report.
         if (!string.IsNullOrWhiteSpace(videoPath) &&
             File.Exists(videoPath) &&
             File.Exists(audioPath))
         {
-            _ = Task.Run(() => MuxAudioVideo(videoPath, audioPath));
+            MuxAudioVideo(videoPath, audioPath);
         }
     }
 }

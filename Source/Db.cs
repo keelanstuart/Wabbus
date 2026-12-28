@@ -26,7 +26,7 @@ namespace Wabbus
 
 	public static class Db
 	{
-		public static event Action? ReportInserted;
+		public static event Action? ReportsChanged;
 
 		public static void Init(string dbPath)
 		{
@@ -88,12 +88,13 @@ namespace Wabbus
 			}
 		}
 
-		public static void InsertReport(string dbPath, Report report)
+		public static long InsertReport(string dbPath, Report report)
 		{
 			using var conn = new SqliteConnection($"Data Source={dbPath};Default Timeout=10");
 			conn.Open();
 
 			using var tx = conn.BeginTransaction();
+			long report_id;
 
 			try
 			{
@@ -131,7 +132,7 @@ namespace Wabbus
 				insert_report_cmd.Parameters.AddWithValue("$base_media_path", report._base_media_path ?? "");
 				insert_report_cmd.Parameters.AddWithValue("$transcript", report._transcript ?? "");
 
-				long report_id = (long)(insert_report_cmd.ExecuteScalar() ?? 0);
+				report_id = (long)(insert_report_cmd.ExecuteScalar() ?? 0);
 
 				// ***********************************************
 				// insert the summary
@@ -181,14 +182,32 @@ namespace Wabbus
 				}
 
 				tx.Commit();
-
-				ReportInserted?.Invoke();
 			}
 			catch
 			{
 				tx.Rollback();
 				throw;
 			}
+
+			ReportsChanged?.Invoke();
+
+			return report_id;
+		}
+
+		public static bool UpdateTranscript(string dbPath, long id, string transcript)
+		{
+			using var conn = new SqliteConnection($"Data Source={dbPath};Default Timeout=10");
+			conn.Open();
+
+			using var cmd = conn.CreateCommand();
+			cmd.CommandText = "UPDATE reports SET transcript = $text WHERE id = $id;";
+			cmd.Parameters.AddWithValue("$id", id);
+			cmd.Parameters.AddWithValue("$text", transcript);
+			if (cmd.ExecuteNonQuery() == 0)
+				return false; // Deleted while Whisper was running.
+
+			ReportsChanged?.Invoke();
+			return true;
 		}
 
 		public static void DeleteById(string dbPath, long id)
@@ -391,14 +410,14 @@ namespace Wabbus
 
 			cmd.CommandText =
 				"INSERT INTO supplemental1 (report_id, summary) " +
-				"VALUES ($report_id, $summary) " +
-				"ON CONFLICT(report_id) DO UPDATE SET " +
-				"summary = excluded.summary;";
+				"SELECT id, $summary FROM reports WHERE id = $report_id " +
+				"ON CONFLICT(report_id) DO UPDATE SET summary = excluded.summary;";
 
 			cmd.Parameters.AddWithValue("$report_id", report_id);
 			cmd.Parameters.AddWithValue("$summary", summary);
 
-			cmd.ExecuteNonQuery();
+			if (cmd.ExecuteNonQuery() > 0)
+				ReportsChanged?.Invoke();
 		}
 	}
 }

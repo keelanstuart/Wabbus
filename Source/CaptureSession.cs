@@ -139,7 +139,7 @@ namespace Wabbus
 
 		protected string GetBaseMediaFilename()
 		{
-			return ("wabbuscap_" + Environment.UserName + _time.ToString("_yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
+			return ("wabbuscap_" + Environment.UserName + _time.ToString("_yyyyMMdd_HHmmss_fffffff", CultureInfo.InvariantCulture));
 		}
 
 		public string GetMediaPath(WabbusMedia type)
@@ -271,16 +271,6 @@ namespace Wabbus
 
 		public async Task CreateReportAsync()
 		{
-			string transcript = await SpeechToText.Whisper.TryTranscribeAsync(GetMediaPath(WabbusMedia.Audio), GetMediaPath(WabbusMedia.Transcript));
-			transcript = Helper.CompactLines(transcript);
-
-			string summary = "";
-			if (Program._settings.EnableSummarization)
-			{
-				summary = await SpeechToText.Summarizer.TrySummarizeAsync(GetMediaPath(WabbusMedia.Transcript));
-				summary = Helper.CompactLines(summary);
-			}
-
 			string dbdir = Path.GetDirectoryName(_dbpath) ?? "";
 
 			var report = new Report
@@ -290,17 +280,33 @@ namespace Wabbus
 				_creator = Environment.UserDomainName + @"\" + Environment.UserName,
 				_machine_name = Environment.MachineName,
 				_window_title = Program._settings.TargetWindowTitle,
-				_transcript = transcript,
-				_summary = summary,
 				_base_media_path = Path.Combine(Path.GetRelativePath(dbdir, _media_path), GetBaseMediaFilename()),
 				_plugin_metadata = _pluginMetadata
 			};
 
-			Db.InsertReport(_dbpath, report);
+			// EndCapture tracks this background task through shutdown. Publish playable
+			// media first, then update the same row as each text stage finishes.
+			long id = Db.InsertReport(_dbpath, report);
+			if (!File.Exists(_audioPath))
+				return;
 
-			File.Delete(GetMediaPath(WabbusMedia.Transcript));
+			string path = GetMediaPath(WabbusMedia.Transcript);
+			try
+			{
+				string transcript = await SpeechToText.Whisper.TryTranscribeAsync(_audioPath, path);
+				if (!Db.UpdateTranscript(_dbpath, id, Helper.CompactLines(transcript)))
+					return;
 
-			await Task.CompletedTask;
+				if (Program._settings.EnableSummarization && !string.IsNullOrWhiteSpace(transcript) && File.Exists(path))
+				{
+					string summary = await SpeechToText.Summarizer.TrySummarizeAsync(path);
+					Db.UpdateSummary(_dbpath, id, Helper.CompactLines(summary));
+				}
+			}
+			finally
+			{
+				File.Delete(path);
+			}
 		}
 	}
 }
