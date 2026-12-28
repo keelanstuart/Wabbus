@@ -10,10 +10,11 @@
 		<AllowUnsafeBlocks>True</AllowUnsafeBlocks>
 		<ApplicationIcon>Wabbus.ico</ApplicationIcon>
 		<Title>Wabbus</Title>
-		<Version>1.1</Version>
-		<AssemblyVersion>1.1.0.0</AssemblyVersion>
-		<FileVersion>1.1.0.0</FileVersion>
+		<Version>1.2</Version>
+		<AssemblyVersion>1.2.0.0</AssemblyVersion>
+		<FileVersion>1.2.0.0</FileVersion>
 		<Authors>Keelan Stuart</Authors>
+		<Configurations>Debug;Release;Release Signed</Configurations>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
@@ -113,5 +114,27 @@
 	    <LastGenOutput>Resources.Designer.cs</LastGenOutput>
 	  </EmbeddedResource>
 	</ItemGroup>
+
+	<PropertyGroup Condition="'$(Configuration)' == 'Release Signed'">
+		<Optimize>true</Optimize>
+		<DefineConstants>$(DefineConstants);RELEASE</DefineConstants>
+		<WindowsKitBin>$(MSBuildProgramFiles32)\Windows Kits\10\bin</WindowsKitBin>
+		<SignToolExe Condition="'$(SignToolExe)' == '' and Exists('$(WindowsSdkVerBinPath)\x64\signtool.exe')">$(WindowsSdkVerBinPath)\x64\signtool.exe</SignToolExe>
+		<SignToolExe Condition="'$(SignToolExe)' == '' and Exists('$(WindowsKitBin)\10.0.26100.0\x64\signtool.exe')">$(WindowsKitBin)\10.0.26100.0\x64\signtool.exe</SignToolExe>
+		<SignToolExe Condition="'$(SignToolExe)' == '' and Exists('$(WindowsKitBin)\10.0.22621.0\x64\signtool.exe')">$(WindowsKitBin)\10.0.22621.0\x64\signtool.exe</SignToolExe>
+	</PropertyGroup>
+
+	<Target Name="SignAndPackage" AfterTargets="Build"
+	        Condition="'$(Configuration)' == 'Release Signed' and '$(DesignTimeBuild)' != 'true'">
+		<PropertyGroup>
+			<AppExe>$(TargetDir)$(TargetName).exe</AppExe>
+			<InstallerProject>$(MSBuildProjectDirectory)\Installer\Wabbus.sfxpp</InstallerProject>
+		</PropertyGroup>
+		<Error Condition="!Exists('$(SignToolExe)')" Text="Set SignToolExe to the full path of Windows SDK signtool.exe." />
+		<Error Condition="!Exists('$(SFXPACKAGER)')" Text="Set SFXPACKAGER to the full path of sfxPackager64.exe." />
+		<Error Condition="!Exists('$(AppExe)')" Text="Missing application executable: $(AppExe)" />
+		<Exec Command="&quot;$(SignToolExe)&quot; sign /debug /v /fd sha256 /tr http://ts.ssl.com /td sha256 /sha1 FB98514DA28C7954278572271FAA92A9D5E0EB2C &quot;$(AppExe)&quot;" />
+		<Exec WorkingDirectory="$(MSBuildProjectDirectory)\Installer" Command="&quot;$(SFXPACKAGER)&quot; /b &quot;$(InstallerProject)&quot;" />
+	</Target>
 
 </Project>
